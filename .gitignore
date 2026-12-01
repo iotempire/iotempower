@@ -36,3 +36,4 @@ cache.properties
 buildOutput*/
 
 .DS_Store
+bin/.fresh/windows.json

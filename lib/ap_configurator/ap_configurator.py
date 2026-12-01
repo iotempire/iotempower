@@ -5,8 +5,8 @@
 from textual import log
 from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll, Grid
-from textual.widgets import Button, Header, Footer, Static, OptionList, Input, RadioButton, RadioSet, Label, Log
-from textual.widgets.option_list import Option, Separator
+from textual.widgets import Button, Header, Footer, Static, OptionList, Input, RadioButton, RadioSet, Label, Log, Separator
+from textual.widgets.option_list import Option
 from textual.reactive import reactive
 from textual.message import Message
 from textual.widgets import Markdown
