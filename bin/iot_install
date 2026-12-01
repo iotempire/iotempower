@@ -35,7 +35,7 @@ else
   exit 1
 fi
 
-iot_grun() { 
+iot_grun() {
   # LD_PRELOAD="$GLIBC_PRELOAD" "$@"
   if [[ -n "$PREFIX" ]] && command -v apt-get &> /dev/null; then
     #LD_PRELOAD="/data/data/com.termux/files/usr/glibc/lib/libtermux-exec.so" \
@@ -54,7 +54,7 @@ function printf_format() {
   else
     width="${COLUMNS:-40}"
   fi
-  
+
   format_command="fold -s -w $width"
 
   if [ $# -gt 0 ]; then
@@ -154,7 +154,7 @@ function init_nodejs() {
     deactivate # termux can't do the following in venv - do we need to specialize this?
     #iot_grun npm init -y > /dev/null
 
-    # Try to use nvm  
+    # Try to use nvm
     if [[ -s $HOME/.nvm/nvm.sh ]]; then
       source "$HOME/.nvm/nvm.sh" # this loads nvm
       nvm use iotempower-node &> /dev/null
@@ -173,7 +173,7 @@ function init_nodejs() {
     fi
     activate
 }
- 
+
 function check_pi() {
   # check if this is a raspberry pi - TODO: seems not to work, verify
   #vcgencmd version &> /dev/null
@@ -314,7 +314,7 @@ else # not default
     # echo_message_read_answer "Do you want to set up IoTempower core (compilation and deployment environment)"
     # install_core=$?
     echo_format "We are going to set up IoTempower core (compilation and deployment environment)."
-    echo 
+    echo
 
     echo_message_read_answer "Do you want to upgrade all system packages before the installation starts"
     do_upgrade=$?
@@ -378,7 +378,7 @@ else # not default
           "Do you want to install the fixed firmware?")"
         fix_pi_wifi_ap=$?
       fi # check pi
- 
+
     # fi # have arguments been given
   fi # no arguments given, user asked
 fi # not default
@@ -407,7 +407,7 @@ fi
 
 if [[ "$install_system" == 1 ]]; then
   call_by_system install-general
-  
+
   # if not TERMUX
   if [[ -z "$PREFIX" ]] || command -v apt-get &> /dev/null; then
 
@@ -483,7 +483,7 @@ if [[ "$install_system" == 1 ]]; then
           exit 1
       fi
   fi
-  
+
   echo
 
 fi # install system
@@ -502,7 +502,7 @@ if [[ "$install_core" == 1 ]]; then
 
   # Force install pytest in virtual environment to override system version
   iot_grun pip install --force-reinstall --no-deps pytest # TODO: check if still works in termux
-  
+
   deactivate
   PIPTEMP="$IOTEMPOWER_LOCAL/tmp"
   mkdir -p "$PIPTEMP"
@@ -546,7 +546,7 @@ if [[ "$install_node_red" == 1 ]]; then
   init_nodejs
   deactivate # termux can't do the following in venv - do we need to specialize this?
   echo_format "Installing Node Red"
-  npm install --unsafe-perm node-red
+  npm install node-red
   mkdir -p "$HOME/.node-red"
   cp "$IOTEMPOWER_LOCAL"/nodejs/node_modules/node-red/settings.js "$HOME/.node-red/"
   nodered_config=~/.node-red/settings.js

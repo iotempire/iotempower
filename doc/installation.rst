@@ -237,6 +237,34 @@ cloning the content of bin/iot_install) to do a manual install:
    bash run
 
 
+Node.js, nvm and Node-RED (known issue – TODO)
+---------------------------------------------
+
+**TODO:** review and clean up the Node.js/nvm/Node-RED installation path.
+
+Current state:
+
+- ``iot_install`` installs Node.js through nvm and pins a *user-wide* alias
+  (``iotempower-node``). Every IoTempower system on that account therefore
+  shares one Node.js version, even when a system needs an older or newer one.
+- Node-RED is installed into ``$IOTEMPOWER_LOCAL/nodejs`` while its settings and
+  flows live in ``$HOME/.node-red``. That directory is shared by all systems, so
+  different workshops or systems cannot keep independent flows or settings.
+- The installer used ``npm install --unsafe-perm node-red``, which fails on
+  current npm versions. The flag has been removed locally, but the installer
+  path needs a proper fix and a regression test.
+- ``iot_install --node-red`` copies ``settings.js`` over the existing file and
+  appends ``httpAdminRoot``/``adminAuth``. Running it twice, or on a machine
+  with a customized settings file, silently loses local changes.
+
+Desired outcome: per-system Node-RED user directories and flows (for example a
+system-local ``.node-red`` or ``$IOTEMPOWER_LOCAL/node-red``), an explicit and
+tested Node.js version policy (per system where possible), a non-destructive
+settings merge, and a smoke test that starts Node-RED with the installed
+version. Until then, treat ``~/.node-red`` as demo-PC state, back it up before
+running ``iot_install --node-red``, and install missing flow modules manually.
+
+
 Installation on Raspberry Pi (Deprecated)
 -----------------------------------------
 
