@@ -119,6 +119,10 @@ topic # both 2 ${IOTEMPOWER_MQTT_BRIDGE_TOPIC}/ ${IOTEMPOWER_MQTT_BRIDGE_TOPIC}/
 EOF
     fi
 
+    # Remove duplicate lines (e.g. listener 127.0.0.1 appearing twice when IOTEMPOWER_MQTT_HOST=127.0.0.1)
+    awk '!seen[$0]++' "$APTEMP/mosquitto.conf" > "$APTEMP/mosquitto.conf.tmp" \
+        && mv "$APTEMP/mosquitto.conf.tmp" "$APTEMP/mosquitto.conf"
+
     echo "Stopping all existing services."
     pkill mosquitto
     sleep 1
