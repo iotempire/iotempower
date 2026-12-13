@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Prepare a Node-RED user directory without overwriting local changes.
+#
+# Usage: nodered_config <userdir> [settings-template]
+#
+# - Creates settings.js from the template only when it is missing.
+# - Appends the /nodered paths and admin login once, when absent.
+# - Never overwrites an existing settings.js.
+
+usage() {
+cat << EOF
+Syntax: nodered_config <userdir> [settings-template]
+
+Prepare a Node-RED user directory non-destructively.
+EOF
+}
+
+if [[ $# -lt 1 || "$1" = "help" || "$1" = "-h" || "$1" = "--help" ]]; then
+    usage
+    exit 0
+fi
+
+userdir="$1"
+template="${2:-}"
+settings="$userdir/settings.js"
+
+mkdir -p "$userdir" || { echo "nodered_config: cannot create $userdir" 1>&2; exit 1; }
+
+if [[ ! -f "$settings" ]]; then
+    if [[ -n "$template" && -f "$template" ]]; then
+        cp "$template" "$settings"
+    else
+        echo "nodered_config: no settings.js and no template ($template); leaving Node-RED defaults." 1>&2
+        exit 1
+    fi
+fi
+
+if ! grep -q "module.exports.httpAdminRoot = '/nodered';" "$settings"; then
+    cat >> "$settings" <<'EOF'
+
+// IoTempower: serve Node-RED behind the Caddy /nodered prefix.
+module.exports.httpAdminRoot = '/nodered';
+module.exports.httpNodeRoot = '/nodered';
+module.exports.adminAuth = {
+    type: "credentials",
+    users: [{
+        username: "admin",
+        password: "$2b$08$W5LDP3eTaIYjz5iJkKVwMu9JDg3cPFMUvBypMCmYA3fpjYQlzFC4e",
+        permissions: "*"
+    }]
+};
+EOF
+fi
+
+echo "Node-RED settings ready: $settings"

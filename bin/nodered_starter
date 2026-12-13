@@ -11,10 +11,25 @@ fi
 
 [ "$IOTEMPOWER_ACTIVE" = "yes" ] || { echo "IoTempower not active, aborting." 1>&2;exit 1; }
 
+nodered_dir="${IOTEMPOWER_NODERED_DIR:-}"
+if [[ -z "$nodered_dir" ]]; then
+    local_red=""
+    [[ -n "$IOTEMPOWER_LOCAL" ]] && local_red="$IOTEMPOWER_LOCAL/node-red"
+    # Use the installation directory once it exists, or when there is no
+    # legacy ~/.node-red to keep. This keeps existing flows working after an
+    # upgrade until `iot_install --node-red` has migrated them.
+    if [[ -n "$local_red" && ( -d "$local_red" || ! -d "$HOME/.node-red" ) ]]; then
+        nodered_dir="$local_red"
+    else
+        nodered_dir="$HOME/.node-red"
+    fi
+fi
+mkdir -p "$nodered_dir"
+
 while true; do
     sleep 1
     # be conservative on ram usage (https://github.com/node-red/node-red-dashboard/issues/144)
-    node-red --node-args="--max-old-space-size=256"
+    node-red --userDir "$nodered_dir" --node-args="--max-old-space-size=256"
     sleep 1
 done
 

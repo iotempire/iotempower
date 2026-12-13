@@ -547,29 +547,35 @@ if [[ "$install_node_red" == 1 ]]; then
   deactivate # termux can't do the following in venv - do we need to specialize this?
   echo_format "Installing Node Red"
   npm install node-red
-  mkdir -p "$HOME/.node-red"
-  cp "$IOTEMPOWER_LOCAL"/nodejs/node_modules/node-red/settings.js "$HOME/.node-red/"
-  nodered_config=~/.node-red/settings.js
 
-  if ! grep -q "module.exports.httpAdminRoot = '/nodered';" "$nodered_config" ; then
-    cat << EOF >> "$nodered_config"
-module.exports.httpAdminRoot = '/nodered';
-module.exports.httpNodeRoot = '/nodered';
-module.exports.adminAuth= {
-type: "credentials",
-users: [{
-    username: "admin",
-    password: "\$2b\$08\$W5LDP3eTaIYjz5iJkKVwMu9JDg3cPFMUvBypMCmYA3fpjYQlzFC4e",
-    permissions: "*"
-}]
-};
-EOF
-    pushd "$HOME/.node-red"
-    npm i @flowfuse/node-red-dashboard  # install dashboard 2
-    npm i node-red-contrib-influxdb # install influxdb connector
-    popd
-    echo_format "Changed $nodered_config."
-  fi # node-red config
+  nodered_dir="${IOTEMPOWER_NODERED_DIR:-$IOTEMPOWER_LOCAL/node-red}"
+  mkdir -p "$nodered_dir"
+
+  # One-time migration from the old shared ~/.node-red. Copy, never move.
+  if [[ ! -f "$nodered_dir/settings.js" && -d "$HOME/.node-red" ]]; then
+    echo_format "Migrating Node-RED user files from $HOME/.node-red to $nodered_dir"
+    for f in settings.js flows.json flows_cred.json package.json; do
+      if [[ -f "$HOME/.node-red/$f" && ! -e "$nodered_dir/$f" ]]; then
+        cp "$HOME/.node-red/$f" "$nodered_dir/$f"
+      fi
+    done
+    for f in "$HOME/.node-red"/.config.*.json; do
+      if [[ -f "$f" && ! -e "$nodered_dir/$(basename "$f")" ]]; then
+        cp "$f" "$nodered_dir/"
+      fi
+    done
+  fi
+
+  # Non-destructive settings: create settings.js only when missing and add
+  # the /nodered paths once.
+  bash "$IOTEMPOWER_ROOT/bin/nodered_config" \
+    "$nodered_dir" "$IOTEMPOWER_LOCAL/nodejs/node_modules/node-red/settings.js"
+
+  # These modules belong to the user directory, so install them there.
+  pushd "$nodered_dir"
+  npm i @flowfuse/node-red-dashboard  # install dashboard 2
+  npm i node-red-contrib-influxdb     # install influxdb connector
+  popd
   activate
 fi # node-red
 

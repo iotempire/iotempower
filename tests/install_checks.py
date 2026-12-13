@@ -9,6 +9,9 @@ def get_install_check_commands(
     if package_manager == "npm":
         commands = [f"cd {local_dir}/nodejs && npm list {package_name}"]
         if module == "node_red":
-            commands.append(f"cd {os.path.expanduser('~')}/.node-red && npm list {package_name}")
+            nodered_dir = os.getenv(
+                "IOTEMPOWER_NODERED_DIR", os.path.join(local_dir, "node-red")
+            )
+            commands.append(f"cd {nodered_dir} && npm list {package_name}")
         return commands
     raise NotImplementedError("Only installed binaries and npm packages are supported for now")
