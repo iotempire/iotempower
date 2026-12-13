@@ -36,11 +36,6 @@ Screen {
         height: 100%;
     }
 
-    #checklist {
-        height: 1fr;
-        margin-top: 1;
-    }
-
     #file_editor {
         height: 1fr;
         border: solid $secondary;

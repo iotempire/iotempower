@@ -41,7 +41,6 @@ from screens.advanced.shell_esc import ShellScreen
 from screens.mqtt.mqtt_listen_screen import MqttListenScreen
 from screens.mqtt.mqtt_publish_screen import MqttPublishScreen
 
-from menus.checklist import Checklist
 from menus.basic_menu import BasicMenu
 from menus.advanced_menu import AdvancedMenu
 from menus.wifi_menu import WifiMenu
@@ -217,7 +216,6 @@ class IotMenu(App[None]):
                 yield DirectoryTree(self.current_path, id="dir_tree")
             with Container(id="right_panel"):
                 yield Container(BasicMenu(), id="menu_panel")
-                yield Checklist(id="checklist")
         yield Footer()
 
     # ---------------------------
