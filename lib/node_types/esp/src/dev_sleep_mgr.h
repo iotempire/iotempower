@@ -21,7 +21,7 @@
  * MQTT INTERFACE
  * ==============
  * Topics:
- * - <node>/sleep_mgr/status       → Reports current sleep state and operations
+ * - <node>/sleep_mgr              → Reports current sleep state and operations
  * - <node>/sleep_mgr/set          ← Receives sleep commands
  * 
  * Commands:

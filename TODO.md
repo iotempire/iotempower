@@ -82,18 +82,6 @@ skipped; the rest of the open bug reports are below.
 - [ ] **Finish the I2S audio docs.** The new pages cover syntax, topics, and
       commands. Add wiring photos and a WAV format note (sample rate, bit
       depth, channels).
-- [ ] **Fix the status topic in the generic sleep manager header.**
-      `lib/node_types/esp/src/dev_sleep_mgr.h` still says
-      `<node>/sleep_mgr/status`; the main subdevice has no suffix. The task
-      doc and the M5 header already use the correct form.
-- [ ] **Remove the double `iotempower_dev_` prefix in generated device
-      objects.** `command_checker.py` passes a name that already has the
-      prefix into `IOTEMPOWER_DEVICE_`, which adds it again. It compiles, but
-      the symbol is `iotempower_dev_iotempower_dev_<name>`. Fix the generator
-      or the macro once, not per device.
-- [ ] **Merge the duplicate sample-rate constant in
-      `m5stickc_mic`.** `dev_mic_m5stickc.cpp` has a local `16000` and a TODO
-      next to the configured rate.
 - [ ] **Check the MQTT TLS example against the current broker config.** The
       guide is from May 2026; verify ports, certificate paths, and node
       flags before the next course run.
@@ -113,3 +101,10 @@ skipped; the rest of the open bug reports are below.
       M5StickS3 project page.
 - [x] Fixed the deploy lock warning (#22): `bin/deploy` checked `$resulth`
       instead of `$result`, so the message never printed.
+- [x] Corrected the generic sleep manager header to the real status topic,
+      `<node>/sleep_mgr`.
+- [x] Merged the microphone sample rate into one
+      `IOTEMPOWER_MIC_SAMPLE_RATE` constant.
+- [x] Removed the double `iotempower_dev_` prefix: `IOTEMPOWER_DEVICE_` now
+      names the object directly, so generated objects are
+      `iotempower_dev_<name>` while auxiliary names stay prefixed.

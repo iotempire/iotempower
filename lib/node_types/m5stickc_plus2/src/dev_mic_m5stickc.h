@@ -8,7 +8,8 @@
 
 class M5StickC_Mic : public Device {
     private:
-        static const int IOTEMPOWER_MIC_BUFFER_SIZE = 1024; // 64ms if sample rate is 16kHz mono
+        static const int IOTEMPOWER_MIC_SAMPLE_RATE = 16000;
+        static const int IOTEMPOWER_MIC_BUFFER_SIZE = 1024; // 64ms at 16kHz mono
         int16_t audio_buffer[IOTEMPOWER_MIC_BUFFER_SIZE];
         
     protected:

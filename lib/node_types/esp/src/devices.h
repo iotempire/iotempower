@@ -12,9 +12,8 @@
 
 // use init_priority to make sure these get initialized last
 #define IOTEMPOWER_DEVICE_(Class_Name, internal_name, gcc_va_args...) \
-    Class_Name iotempower_dev_ ## internal_name __attribute__((init_priority(65535))) \
-        = Class_Name(gcc_va_args); \
-    Class_Name& internal_name = (Class_Name&) iotempower_dev_ ## internal_name
+    Class_Name internal_name __attribute__((init_priority(65535))) \
+        = Class_Name(gcc_va_args)
 
 
 // convenience macros for device definition
