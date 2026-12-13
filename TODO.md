@@ -39,10 +39,6 @@ skipped; the rest of the open bug reports are below.
       regression. [#40](https://github.com/iotempire/iotempower/issues/40).
       Check the IR receiver against the current core; see
       `lib/node_types/esp/src/dev_ir_receiver.*`.
-- [ ] **#22 deploy lock has no warning.** A stale
-      `/tmp/.net.ulno.iotempower.deploy_lock` blocks deploy silently.
-      [#22](https://github.com/iotempire/iotempower/issues/22).
-      Print the lock path and the remove command.
 - [ ] **#17 adoption mode error on PowerShell.** Reproduce the screenshot
       case. [#17](https://github.com/iotempire/iotempower/issues/17).
 - [ ] **#71 no default `system.conf` in `iot-systems`.** The installer
@@ -115,3 +111,5 @@ skipped; the rest of the open bug reports are below.
       examples to use milliseconds.
 - [x] Listed the new ESP32 and M5 boards in `doc/hardware.rst` and added an
       M5StickS3 project page.
+- [x] Fixed the deploy lock warning (#22): `bin/deploy` checked `$resulth`
+      instead of `$result`, so the message never printed.
