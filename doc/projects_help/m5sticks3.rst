@@ -79,11 +79,9 @@ Examples
 Caveats
 -------
 
-The speaker method ``M5.Speaker.tone()`` contains the identifier ``tone``,
-which is also an IoTempower device command. The device detector matches the
-bare identifier, and the generated ``#define tone(...)`` rewrites the
-library ``tone()`` function. Until issue #242 renames or guards the device,
-keep the call inside a macro as the example does.
+The speaker method ``M5.Speaker.tone()`` shares the name with the old
+``tone`` device command. The command is now ``melody`` (alias ``rtttl``),
+so the direct call is safe. Do not add a device command named ``tone``.
 
 Serial output uses the native USB port. There is no USB-UART chip on the
 board.

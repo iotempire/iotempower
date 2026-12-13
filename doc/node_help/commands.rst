@@ -39,6 +39,7 @@ Alphabetic list
 - `i2s_tone <i2s_player.rst>`_
 - `input <input.rst>`_
 - `led <led.rst>`_
+- `melody <melody.rst>`_
 - `mpr121 <mpr121.rst>`_
 - `mpu6050 <mpu6050.rst>`_
 - `mfrc522 <mfrc522.rst>`_
@@ -55,6 +56,7 @@ Alphabetic list
 - `rgb_onboard <rgb_onboard.rst>`_
 - `rgb_single <rgb_single.rst>`_
 - `rgb_strip <rgb_strip.rst>`_
+- `rtttl <melody.rst>`_
 - `scale <scale.rst>`_
 - `scd4x <scd4x.rst>`_
 - `sd_audio <sd_audio.rst>`_
@@ -68,7 +70,6 @@ Alphabetic list
 - `sleep_mgr <sleep_mgr.rst>`_
 - `soil_7in1 <soil_7in1.rst>`_
 - `temperature <temperature.rst>`_
-- `tone <tone.rst>`_
 - `transmission <transmission.rst>`_
 - `ultra_sonic_distance <ultra_sonic_distance.rst>`_
 - `Time of Flight (TOF) Laser distance sensor <vl53l0x.rst>`_

@@ -5,6 +5,21 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-011: Rename the tone command to melody
+------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: The generated device command ``tone`` defined a function-like macro
+that rewrote the global Arduino/ESP32Servo ``tone()`` declaration in
+``ESP32Tone.h`` and any ``M5.Speaker.tone()`` call (issue #242).
+Decision: Rename the command to ``melody``. Keep ``rtttl`` as an alias. Keep
+the driver file and class as ``tone``/``Tone``. Do not keep ``tone`` as an
+alias, because the macro would reintroduce the collision.
+Consequences: Existing setups must rename ``tone(...)`` to ``melody(...)``.
+The M5StickS3 example no longer needs the ``BEEP`` wrapper. A device command
+must not share a name with a library function.
+Related: issue #242, ADR-004, ``doc/node_help/melody.rst``.
+
 ADR-010: M5 boards share one driver chain
 -----------------------------------------
 Status: accepted
@@ -100,9 +115,9 @@ Context: A buzzer melody must not block the main loop.
 Decision: Add ``tone``. It parses RTTTL-style melodies and schedules notes
 through the device poll instead of calling ``delay()``.
 Consequences: Playback coexists with sensors and MQTT. The command name
-collides with the global Arduino/ESP32Servo ``tone()``; issue #242 tracks
-the rename or guard. Until it is fixed, wrap library calls in a macro.
-Related: commit d67d1da, PR #238, ``doc/node_help/tone.rst``, ``TODO.md``.
+collides with the global Arduino/ESP32Servo ``tone()``; ADR-011 renamed it
+to ``melody``.
+Related: commit d67d1da, PR #238, ``doc/node_help/melody.rst``, ADR-011.
 
 ADR-003: MQTT TLS is a supported transport
 ------------------------------------------

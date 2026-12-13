@@ -177,7 +177,7 @@ reason when a toolchain or hardware is missing.
 
 Do not invent a new command name that already exists as a C/C++ or library
 function. The generated macro rewrites every occurrence of the token. The
-`tone` device is the cautionary example (see `TODO.md` and issue #242).
+`tone` device was renamed to `melody` for this reason (issue #242).
 
 ## Adding a board/node type
 
@@ -225,9 +225,8 @@ packages.
 
 - `build/` in a node is generated. Never edit it.
 - `command_checker.py` tokenizes identifiers, including library method names.
-  `M5.Speaker.tone(...)` selects the `tone` device, and the generated
-  `#define tone(...)` also rewrites `ESP32Tone.h`. Wrap such calls in a macro
-  until the device command is renamed (issue #242).
+  A device command must not share a name with a library function. The `tone`
+  device was renamed to `melody` for this reason (issue #242).
 - The M5 drivers are inherited. `m5sticks3` maps `StickCP2` to `M5` and uses
   M5Unified; the display, IMU, microphone, and sleep manager come from
   `m5stickc_plus2`.

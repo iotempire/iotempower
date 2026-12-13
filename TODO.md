@@ -11,23 +11,6 @@ cleanup and documentation.
 Upstream issues were reviewed on 2026-12-13. Items labeled duplicate are
 skipped; the rest of the open bug reports are below.
 
-## P0: tone collides with the library `tone()` function
-
-- [ ] **Rename or guard the `tone` device command.** The generated
-      `#define tone(name, ...)` rewrites `void tone(int pin, unsigned int)`
-      in `ESP32Tone.h` (a dependency of `servo`/`pwm`). Any node that selects
-      `tone` and also uses `tone()` fails to compile.
-      Upstream: [#242](https://github.com/iotempire/iotempower/issues/242).
-      Evidence: `python3 bin/command_checker.py lib/node_types/esp/devices.ini
-      <setup.cpp> <out>` emits `#define tone(...)`.
-      Options: rename the device command to `melody`, `rtttl`, or `buzzer`;
-      or emit a guarded macro and keep `tone` as an alias only when the
-      library symbol is absent.
-      Acceptance: a node that uses the device and a library `tone()` call
-      compiles; `examples/m5sticks3/basic-with-screen` no longer needs the
-      `BEEP` workaround.
-      Related: `doc/node_help/tone.rst`, `lib/node_types/esp/src/dev_tone.h`.
-
 ## P1: open upstream bugs
 
 - [ ] **#241 analog filter and precision crash.** `.filter_time_average` and
@@ -91,8 +74,8 @@ skipped; the rest of the open bug reports are below.
 - [x] Moved agent instructions to `AGENTS.md`; Copilot now points there.
 - [x] Added `doc/architecture-decisions.rst` and linked it from the docs
       index.
-- [x] Added warning and TODO comments to the M5StickS3 microphone example,
-      the tone workaround, and the sleep-manager battery buffer.
+- [x] Added warning and TODO comments to the M5StickS3 microphone example
+      and the sleep-manager battery buffer.
 - [x] Added `doc/node_help/` pages for the I2S audio stack and linked all
       new commands.
 - [x] Linked `sleep_mgr` in the command index and fixed its topic and command
@@ -106,5 +89,7 @@ skipped; the rest of the open bug reports are below.
 - [x] Merged the microphone sample rate into one
       `IOTEMPOWER_MIC_SAMPLE_RATE` constant.
 - [x] Removed the double `iotempower_dev_` prefix: `IOTEMPOWER_DEVICE_` now
-      names the object directly, so generated objects are
-      `iotempower_dev_<name>` while auxiliary names stay prefixed.
+      uses a `<name>_obj` backing object and keeps the `IN()` reference
+      `iotempower_dev_<name>`, so method chaining still works.
+- [x] Renamed the `tone` command to `melody` (#242); `rtttl` is the alias.
+      Removed the `BEEP` workaround from the M5StickS3 example.

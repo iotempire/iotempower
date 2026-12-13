@@ -8,12 +8,8 @@
 m5stickc_display(console, 2, 1);           // font 2, rotation 1 (landscape)
 m5stickc_imu(imu, true, true, false, true); // gyro, acc, no ypr, temp
 
-// Attention: "tone" is also the name of an iotempower device. The device
-// detector matches the bare identifier, and the generated #define tone(...)
-// also rewrites the global tone() from ESP32Tone.h (issue #242). Until the
-// device command is renamed, keep the speaker call inside a macro.
-// TODO: remove this workaround when #242 is fixed; see TODO.md.
-#define BEEP(freq, ms) M5.Speaker.tone(freq, ms)
+// The device command is `melody` (alias `rtttl`), so the bare `tone` in
+// M5.Speaker.tone() no longer selects a device (issue #242).
 
 int count_a = 0;
 int count_b = 0;
@@ -23,7 +19,7 @@ input(button_a, BUTTON_A, "released", "pressed")
     .on_change([] (Device& dev) {
         if(dev.is("pressed")) {
             count_a++;
-            BEEP(2000, 200);
+            M5.Speaker.tone(2000, 200);
         }
         return true;
     });
@@ -33,7 +29,7 @@ input(button_b, BUTTON_B, "released", "pressed")
     .on_change([] (Device& dev) {
         if(dev.is("pressed")) {
             count_b++;
-            BEEP(1000, 200);
+            M5.Speaker.tone(1000, 200);
         }
         return true;
     });
