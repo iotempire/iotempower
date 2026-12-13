@@ -53,6 +53,16 @@ For the automatic global instance:
 - ``<node>/sleep_mgr/status`` → Published sleep state and operations
 - ``<node>/sleep_mgr/set`` ← Receives sleep commands
 
+On M5StickC Plus2 (``m5stickc_plus2``) and M5StickS3 (``m5sticks3``) the
+battery is monitored as well:
+
+- ``<node>/sleep_mgr/battery`` → battery level in % (median of the last 5
+  seconds, as the raw values fluctuate a lot, especially while charging)
+- ``<node>/sleep_mgr/battery/charging`` → ``on``/``off`` (M5StickS3 only,
+  debounced: ``on`` if the charger reported charging within the last 3 seconds)
+- ``<node>/sleep_mgr/battery/usb`` → ``on``/``off`` (M5StickS3 only, usb
+  power present, based on the usb voltage)
+
 Commands
 ~~~~~~~~
 

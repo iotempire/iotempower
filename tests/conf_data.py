@@ -29,8 +29,12 @@ boards = [
     "esp32minikit", # our favorite esp32 board
     "lolin_s2_mini",
     "esp32_c3_devkitm_1",
+    "esp32_c6_devkitm_1",
     "m5stickc",
     "m5stickc_plus",
+    "m5sticks3",
+    "m5atoms3_lite",
+    "m5nanoc6",
     "wroom_02",
     "nodemcu", # identical to wemos_d1_mini - TODO: do we really need to test it?
     "sonoff",
@@ -81,6 +85,10 @@ isolated_combinations_to_test += [
     for board in ["wemos_d1_mini", "nodemcu", "wroom_02", "esp32", "esp32minikit"]
 ]
 isolated_combinations_to_test += [("wemos_d1_mini", "rgb_single", "rgb_single(r0, D6, D5, D0, true);")] # TODO: this should not be isolated and work on all devices that have at least 3 IOs (or one on board like the cheap yellow display)
+isolated_combinations_to_test += [
+    (board, "rgb_onboard", "rgb_onboard(example_name);")
+    for board in ["m5nanoc6", "m5atoms3_lite"]
+]
 
 # Configuration for deployment test & hardware test
 gateway_host = "iotgateway"

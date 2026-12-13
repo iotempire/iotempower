@@ -122,6 +122,17 @@ if [[ -e "node.conf" ]]; then  # started from node-directory
     export PLATFORMIO_LIBDEPS_DIR="$IOTEMPOWER_COMPILE_CACHE/libs"
     export PLATFORMIO_BUILD_CACHE_DIR="$IOTEMPOWER_COMPILE_CACHE/platformio"
 
+    # Boards using the pioarduino platform (e.g. ESP32-C6, arduino core 3.x)
+    # get their own packages directory: pioarduino deletes all other versions
+    # of framework-arduinoespressif32 in the packages directory, while the
+    # espressif32@6.x boards (arduino core 2.x) move pioarduino's version
+    # aside when installing theirs. In a shared directory, every switch between
+    # these boards breaks the next build.
+    if awk -v env="[env:$board]" '$0==env {f=1; next} /^\[/ {f=0} f' platformio.ini \
+            | grep -q "^platform *=.*pioarduino"; then
+        export PLATFORMIO_PACKAGES_DIR="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}/packages-pioarduino"
+    fi
+
     iot_platformio run $pio_upload || { echo "Trouble compiling or flashing new firmware, check errors."; exit 1; }
     
     if [[ "$remote" || "$adopt" ]]; then
