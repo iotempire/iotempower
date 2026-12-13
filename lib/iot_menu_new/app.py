@@ -1,6 +1,7 @@
 # app.py
 from __future__ import annotations
 import os
+import shlex
 import signal
 import asyncio
 from collections import deque
@@ -20,6 +21,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual import events, on
 from textual.containers import Container, Horizontal
+from textual.css.query import NoMatches
 from textual.widgets import DirectoryTree, Header, Footer, Static, Button
 
 from screens.status.sucess_screen import Success
@@ -71,11 +73,54 @@ class IotMenu(App[None]):
     BINDINGS = [
         Binding("enter", "noop", "Expand or navigate directory", show=False),  # handled in on_key
         Binding("backspace", "up", "Go up", show=True),
+        Binding("e", "edit_external", "Edit", show=True),
     ]
+
+    # Single-key shortcuts, like the classic Node.js menu. A key maps to a
+    # button id in the active menu; pressing it presses that button.
+    MENU_SHORTCUTS = {
+        "basic": {
+            "d": "deploy",
+            "a": "adopt",
+            "c": "wifi",
+            "n": "folder",
+            "v": "advanced",
+            "m": "mqtt_menu",
+            "w": "web_starter",
+            "p": "ap_configurator",
+            "j": "classic",
+            "x": "exit",
+        },
+        "advanced": {
+            "p": "wemos",
+            "i": "initialize",
+            "u": "upgrade",
+            "y": "new_system_template",
+            "s": "shell_escape",
+            "o": "shutdown",
+            "b": "back",
+            "x": "back",
+        },
+        "wifi": {
+            "w": "wifi_conf",
+            "r": "openwrt",
+            "u": "wifi_update",
+            "p": "wifi_gateway",
+            "b": "back",
+            "x": "back",
+        },
+        "mqtt": {
+            "l": "mqtt_listen",
+            "p": "mqtt_publish",
+            "b": "back",
+            "x": "back",
+        },
+    }
 
     def __init__(self, start_path: str | None = None, **kwargs):
         super().__init__(**kwargs)
         self.current_path = Path(start_path or Path.cwd())
+        self.active_menu = "basic"
 
         # Web starter background process state at the App level
         self.web_starter: asyncio.subprocess.Process | None = None
@@ -248,6 +293,7 @@ class IotMenu(App[None]):
         menu_panel = self.query_one("#menu_panel")
         menu_panel.remove_children()
         menu_panel.mount(new_advanced_menu)
+        self.active_menu = "advanced"
 
     @on(Button.Pressed, "#mqtt_menu")
     def action_remove_Basic_menu_and_add_mqtt_menu(self) -> None:
@@ -257,6 +303,7 @@ class IotMenu(App[None]):
         menu_panel.mount(
             new_mqtt_menu
         )
+        self.active_menu = "mqtt"
 
     @on(Button.Pressed, "#back")
     def action_remove_menu_and_add_Basic(self) -> None:
@@ -264,6 +311,7 @@ class IotMenu(App[None]):
         menu_panel = self.query_one("#menu_panel")
         menu_panel.remove_children()
         menu_panel.mount(new_basic_menu)
+        self.active_menu = "basic"
 
     @on(Button.Pressed, "#wifi")
     def action_remove_Basic_menu_and_add_wifi(self) -> None:
@@ -271,6 +319,7 @@ class IotMenu(App[None]):
         menu_panel = self.query_one("#menu_panel")
         menu_panel.remove_children()
         menu_panel.mount(new_wifi_menu)
+        self.active_menu = "wifi"
 
     @on(Button.Pressed, "#pop")
     def pop_screen_new(self) -> None:
@@ -332,6 +381,45 @@ class IotMenu(App[None]):
             else:
                 self.push_screen(FileEditorScreen(path))
                 event.stop()
+            return
+
+        # Single-key shortcuts for the active menu, only on the main screen.
+        if len(self.screen_stack) > 1:
+            return
+        key = event.key.lower()
+        button_id = self.MENU_SHORTCUTS.get(self.active_menu, {}).get(key)
+        if button_id is None:
+            return
+        try:
+            button = self.query_one(f"#{button_id}", Button)
+        except NoMatches:
+            return
+        button.press()
+        event.stop()
+
+    def action_edit_external(self) -> None:
+        """Open the selected file with $EDITOR (or fresh, micro, nano)."""
+        if len(self.screen_stack) > 1:
+            return
+        node = self.dir_tree.cursor_node
+        if node is None or node.data is None:
+            return
+        path = Path(node.data.path)
+        if path.is_dir():
+            return
+        self._edit_path(path)
+
+    def _edit_path(self, path: Path) -> None:
+        """Suspend the TUI and open ``path`` in the external editor."""
+        with self.suspend():
+            os.system(shlex.join(["iot_edit", str(path)]))
+        self._load_path(self.current_path)
+
+    def check_action(self, action: str, parameters: tuple) -> bool | None:
+        # The edit action only applies on the main screen.
+        if action == "edit_external" and len(self.screen_stack) > 1:
+            return False
+        return True
 
     @on(DirectoryTree.FileSelected)
     def file_selected(self, event: DirectoryTree.FileSelected) -> None:

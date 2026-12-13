@@ -5,6 +5,20 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-018: One editor resolver, $EDITOR first
+------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: The menu opened files in a built-in editor, and some scripts picked
+their own editor (for example ``mcedit`` for WiFi on the Pi image).
+Decision: Add ``bin/iot_edit`` as the single terminal-editor entry point. It
+uses ``$EDITOR`` when set, otherwise the first of ``fresh``, ``micro``,
+``nano``. The Textual menu's ``E`` key suspends the TUI and calls it;
+``Enter`` keeps the built-in editor for browser use.
+Consequences: Local editing follows the user's ``$EDITOR``. The web menu keeps
+the in-browser editor because a suspended terminal editor cannot render there.
+Related: ``doc/menus.rst``, ``doc/tool-support.rst``.
+
 ADR-017: The browser menu replaces CloudCmd behind Caddy
 --------------------------------------------------------
 Status: provisional

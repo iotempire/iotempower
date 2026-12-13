@@ -88,6 +88,31 @@ Start it with ``iot menu textual`` (or plain ``iot menu``). It provides:
   screen.
 - A "Classic (Node.js) menu" button, so the old menu stays reachable.
 
+Keyboard shortcuts
+~~~~~~~~~~~~~~~~~~
+
+The menu accepts single-key shortcuts, like the classic menu; the key is shown
+in parentheses on each button.
+
+- Basic: ``D`` deploy, ``A`` adopt, ``C`` WiFi setup, ``N`` new folder,
+  ``V`` advanced, ``M`` MQTT, ``W`` web starter, ``P`` AP configurator,
+  ``J`` classic menu, ``X`` exit.
+- Advanced: ``P`` pre-flash, ``I`` initialize serial, ``U`` upgrade,
+  ``Y`` new system, ``S`` shell, ``O`` shutdown, ``B``/``X`` back.
+- WiFi: ``W`` system.conf credentials, ``R`` OpenWRT setup, ``U`` update
+  OpenWRT credentials, ``P`` Pi gateway WiFi, ``B``/``X`` back.
+- MQTT: ``L`` listen, ``P`` publish, ``B``/``X`` back.
+
+``E`` opens the selected file in an external editor; ``Enter`` uses the
+built-in editor.
+
+Editing files
+~~~~~~~~~~~~~
+
+``iot edit <file>`` (and ``E`` in the menu) opens a file with ``$EDITOR`` when
+set, otherwise the first of ``fresh``, ``micro``, ``nano``. The TUI suspends
+while the editor runs. ``iot_edit --print`` shows which editor would be used.
+
 Run it directly during development with the repository virtual environment:
 
 .. code-block:: bash
