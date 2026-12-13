@@ -50,6 +50,7 @@ Alphabetic list
 - `relay <relay.rst>`_
 - `rfid <rfid.rst>`_
 - `rgb_matrix <rgb_matrix.rst>`_
+- `rgb_onboard <rgb_onboard.rst>`_
 - `rgb_single <rgb_single.rst>`_
 - `rgb_strip <rgb_strip.rst>`_
 - `scale <scale.rst>`_

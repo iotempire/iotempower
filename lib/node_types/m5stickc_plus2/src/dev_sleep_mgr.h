@@ -76,7 +76,26 @@ class SleepManager : public Device {
         unsigned long _sleep_scheduled_time = 0; // When sleep was scheduled (for countdown)
         unsigned long _sleep_delay_ms = 0;    // Delay before sleep starts
         const unsigned long MIN_SLEEP_DURATION_MS = 500; // Minimum 500ms sleep
-        
+
+        // Battery monitoring: the raw values fluctuate a lot (especially while
+        // charging, the charger seems to pulse the charge current), so the
+        // level is sampled on every poll (250ms), the median of the last samples
+        // is reported once per second.
+        static const int BATTERY_AVG_SAMPLES = 20;  // 20 * 250ms = 5s window for the median
+        int _battery_samples[BATTERY_AVG_SAMPLES];
+        int _battery_sample_count = 0;   // number of valid samples (<= BATTERY_AVG_SAMPLES)
+        int _battery_sample_pos = 0;     // next position in ring buffer
+        unsigned long _last_battery_report = 0;
+#ifdef ENV_M5STICKS3
+        // StickS3: charge status pin (M5PM1 gpio0) toggles while charging,
+        // so "charging" is reported if it was seen within this window
+        static const unsigned long CHARGING_HOLD_MS = 3000;
+        unsigned long _last_charging_seen = 0;
+        bool _charging_seen_once = false;
+        static const int USB_POWER_MIN_MV = 4500; // VBUS above this = usb powered
+#endif
+        void update_battery_status();
+
         void enter_deep_sleep(unsigned long duration_ms = 0); // 0 = indefinite sleep
         void enter_shutdown(); // M5StickC Plus2 specific shutdown
         bool parse_sleep_command(const Ustring& payload, unsigned long& duration_ms, unsigned long& delay_ms, bool& shutdown);

@@ -6,7 +6,9 @@
 // Include ESP32-specific power management
 #include <esp_sleep.h>
 
-SleepManager::SleepManager(const char* name) : Device(name, 1000000) { // Poll every 1 second for status updates
+// Poll every 250ms: battery values are sampled on each poll (median filter),
+// they are reported once per second (see update_battery_status)
+SleepManager::SleepManager(const char* name) : Device(name, 250000) {
     // Add main status subdevice (publishes power state)
     add_subdevice(new Subdevice());
     
@@ -59,7 +61,13 @@ SleepManager::SleepManager(const char* name) : Device(name, 1000000) { // Poll e
             return false;
         }
     );
-    
+
+#ifdef ENV_M5STICKS3
+    // StickS3 only (on the Plus2 the charge state does not work reliably):
+    add_subdevice(new Subdevice(F("battery/charging"))); // 3: on/off (debounced)
+    add_subdevice(new Subdevice(F("battery/usb")));      // 4: on/off (usb power present)
+#endif
+
     // Initialize with ready state
     value().from(F("ready"));
 }
@@ -87,22 +95,63 @@ void SleepManager::start() {
     ulog(F("M5StickC Plus2 Sleep management device started"));
 }
 
+void SleepManager::update_battery_status() {
+    unsigned long now = millis();
+
+    // Sample battery level on every poll (ring buffer for the median).
+    // The raw level jumps a lot (e.g. 13-43% within seconds on a StickS3
+    // while charging), the battery voltage as well - so only the median
+    // level is reported.
+    int level = StickCP2.Power.getBatteryLevel();
+    if(level >= 0 && level <= 100) { // ignore invalid readings
+        _battery_samples[_battery_sample_pos] = level;
+        _battery_sample_pos = (_battery_sample_pos + 1) % BATTERY_AVG_SAMPLES;
+        if(_battery_sample_count < BATTERY_AVG_SAMPLES) _battery_sample_count++;
+    }
+
+#ifdef ENV_M5STICKS3
+    // The charge status toggles between charging and not charging while
+    // usb is connected, so remember when "charging" was seen last.
+    if(StickCP2.Power.isCharging()) {
+        _last_charging_seen = now;
+        _charging_seen_once = true;
+    }
+#endif
+
+    // report only once per second
+    if(_last_battery_report != 0 && now - _last_battery_report < 1000) return;
+    _last_battery_report = now;
+
+    if(_battery_sample_count > 0) {
+        // median instead of mean: single outliers (e.g. 49% among values
+        // around 25%) are ignored completely
+        int sorted[BATTERY_AVG_SAMPLES];
+        int n = _battery_sample_count;
+        for(int i = 0; i < n; i++) sorted[i] = _battery_samples[i];
+        for(int i = 1; i < n; i++) { // insertion sort, n <= 20
+            int v = sorted[i];
+            int j = i - 1;
+            while(j >= 0 && sorted[j] > v) { sorted[j+1] = sorted[j]; j--; }
+            sorted[j+1] = v;
+        }
+        int median = sorted[n / 2];
+        value(1).from(median/2*2); // battery level in % (2% steps to reduce traffic)
+    }
+
+#ifdef ENV_M5STICKS3
+    bool charging = _charging_seen_once && (now - _last_charging_seen < CHARGING_HOLD_MS);
+    value(3).from(charging ? str_on : str_off);
+    // usb power: VBUS voltage is stable, unlike the charge status
+    bool usb = StickCP2.Power.getVBUSVoltage() > USB_POWER_MIN_MV;
+    value(4).from(usb ? str_on : str_off);
+#endif
+}
+
 bool SleepManager::measure() {
     // Update M5StickC Plus2 power management
     //StickCP2.update(); // seems to wrack havock on the wakeup process
-    
-    // Read battery status and update battery subdevice (index 1)
-    // Get battery information from M5StickCPlus2 power management
-    // float battery_voltage = StickCP2.Power.getBatteryVoltage(); // fluctuates a lot
-    int battery_level = StickCP2.Power.getBatteryLevel();
-    // bool is_charging = StickCP2.Power.isCharging(); // seems not to work
- 
-    // Format battery status as "voltage,level,charging" (e.g., "3.85,75,1")
-    // Ustring battery_status;
-    // battery_status.printf("%.1f,%d,%d", ((long)(battery_voltage/100))/10.0, battery_level, is_charging ? 1 : 0);
-    // value(1).copy(battery_status);
-    
-    value(1).from(battery_level/2*2); // only battery level seems reliable
+
+    update_battery_status(); // battery subdevice(s), median filtered and debounced
 
     // Update status to show countdown if sleep is pending
     if (_sleep_pending) {
