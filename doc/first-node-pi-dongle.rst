@@ -105,7 +105,8 @@ Adopting the Node in the IoTempower environment on the Raspberry Pi
 
   .. note::
      The CloudCmd web-based file manager (previously at
-     ``/cloudcmd/fs/home/iot/iot-test/``) has been removed from IoTempower.
+     ``/cloudcmd/fs/home/iot/iot-test/``) is currently to be obsoleted in
+     IoTempower.
      See `Legacy / Obsoleted Tools </doc/legacy.rst>`_ for details.
 
 - Then, navigate into the ``node1`` folder:

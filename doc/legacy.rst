@@ -9,7 +9,11 @@ historical reference and for users who may have installed them independently.
 CloudCmd (Web-based File Manager)
 ----------------------------------
 
-**Status: Removed from IoTempower**
+**Status: Currently to be obsoleted**
+
+.. note::
+   CloudCmd is currently to be obsoleted in IoTempower. The references below
+   are kept for historical context.
 
 CloudCmd was a web-based file manager bundled with the IoTempower Raspberry Pi
 image. It allowed browsing and editing files directly from a browser at URLs
@@ -38,7 +42,7 @@ Once logged in, you can use the ``micro`` editor to edit files:
 
 The ``iot menu`` command (run inside the IoTempower environment) provides an
 interactive menu for common operations like creating nodes and deploying
-firmware — it is available on all supported platforms.
+firmware - it is available on all supported platforms.
 
 Users who installed CloudCmd manually and still rely on the
 ``cloudcmd_starter`` / ``cloudcmd_stop`` helper scripts can continue using

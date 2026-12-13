@@ -159,5 +159,5 @@ Then open your computer terminal and run:
 Quick note for Uli
 ===================
 
-CloudCmd (Cloud Commander) has been removed from IoTempower.
+CloudCmd (Cloud Commander) is currently to be obsoleted in IoTempower.
 See `Legacy / Obsoleted Tools </doc/legacy.rst>`_ for details.

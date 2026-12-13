@@ -7,6 +7,6 @@ You can see an example in the lib/system_template/node_template directory:
 
 .. note::
    The "Local on gateway" link (previously ``/cloudcmd/fs/...``) is no longer
-   available. CloudCmd has been removed from IoTempower.
+   available. CloudCmd is currently to be obsoleted in IoTempower.
    See `Legacy / Obsoleted Tools </doc/legacy.rst>`_ for details and alternatives.
   
