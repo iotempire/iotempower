@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+if [[ $# -gt 1 || "$*" = "help" || "$*" = "-h" || "$*" = "--help" ]]; then
+cat << EOF
+Syntax: menu_starter
+
+Start the browser-served IoTempower menu (textual-serve) in a loop.
+
+EOF
+exit 1
+fi
+
+[ "$IOTEMPOWER_ACTIVE" = "yes" ] || { echo "IoTempower not active, aborting." 1>&2; exit 1; }
+
+menu_python="$IOTEMPOWER_LOCAL/vp/bin/python"
+if [[ ! -x "$menu_python" ]] || ! "$menu_python" -c 'import textual_serve' >/dev/null 2>&1; then
+    echo "textual-serve is not installed; not starting the browser menu." 1>&2
+    echo "Run iot install (core) or: pip install textual-serve" 1>&2
+    exit 0
+fi
+
+while true; do
+    sleep 1
+    iot_server
+    sleep 1
+done

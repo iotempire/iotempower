@@ -16,10 +16,14 @@ Commands:
 Service selection:
   default: web + mqtt
   --web                    Select only web service (explicit selection mode)
+  --menu                   Select only the browser menu service (explicit selection mode)
   --mqtt                   Select only mqtt service (explicit selection mode)
   --ap, --accesspoint      Select only accesspoint service (explicit selection mode)
   --all                    Select web + mqtt + accesspoint
   --default                Select web + mqtt
+
+The web service includes the browser menu, served by Caddy at /menu/.
+--menu runs the menu alone on localhost:8000.
 
 Execution options:
   --session NAME           tmux session name (default: iot-services)
@@ -97,6 +101,7 @@ AP_CHANNEL="${IOTEMPOWER_AP_CHANNEL:-6}"
 START_WEB=1
 START_MQTT=1
 START_AP=0
+START_MENU=0
 EXPLICIT_SERVICES=0
 
 ACTION="$1"
@@ -107,6 +112,7 @@ begin_explicit_selection() {
         START_WEB=0
         START_MQTT=0
         START_AP=0
+        START_MENU=0
         EXPLICIT_SERVICES=1
     fi
 }
@@ -116,6 +122,7 @@ select_service() {
     begin_explicit_selection
     case "$svc" in
         web) START_WEB=1 ;;
+        menu) START_MENU=1 ;;
         mqtt) START_MQTT=1 ;;
         ap|accesspoint) START_AP=1 ;;
         all)
@@ -129,7 +136,7 @@ select_service() {
             START_AP=0
             ;;
         *)
-            echo "Unknown service '$svc'. Use web, mqtt, ap, accesspoint, all, or default." 1>&2
+            echo "Unknown service '$svc'. Use web, menu, mqtt, ap, accesspoint, all, or default." 1>&2
             exit 1
             ;;
     esac
@@ -182,6 +189,10 @@ while [[ $# -gt 0 ]]; do
             select_service web
             shift
             ;;
+        --menu)
+            select_service menu
+            shift
+            ;;
         --mqtt)
             select_service mqtt
             shift
@@ -194,6 +205,7 @@ while [[ $# -gt 0 ]]; do
             START_WEB=1
             START_MQTT=1
             START_AP=1
+            START_MENU=0
             EXPLICIT_SERVICES=1
             shift
             ;;
@@ -201,10 +213,11 @@ while [[ $# -gt 0 ]]; do
             START_WEB=1
             START_MQTT=1
             START_AP=0
+            START_MENU=0
             EXPLICIT_SERVICES=1
             shift
             ;;
-        web|mqtt|ap|accesspoint|all|default)
+        web|menu|mqtt|ap|accesspoint|all|default)
             select_service "$1"
             shift
             ;;
@@ -282,6 +295,15 @@ start_services_tmux() {
             start_window "web" "iot_service_web start"
         fi
     fi
+    if [[ $START_MENU -eq 1 && $START_WEB -eq 0 ]]; then
+        if [[ $first_started -eq 0 ]]; then
+            tmux new-session -d -s "$SESSION_NAME" -n "menu"
+            tmux send-keys -t "$SESSION_NAME:menu" "iot_service_menu start" Enter
+            first_started=1
+        else
+            start_window "menu" "iot_service_menu start"
+        fi
+    fi
     if [[ $START_AP -eq 1 ]]; then
         if [[ $first_started -eq 0 ]]; then
             tmux new-session -d -s "$SESSION_NAME" -n "accesspoint"
@@ -304,6 +326,7 @@ DIRECT_PIDS=""
 cleanup_direct_mode() {
     log "Caught interruption. Stopping selected services..."
     [[ $START_WEB -eq 1 ]] && iot_service_web stop || true
+    [[ $START_MENU -eq 1 && $START_WEB -eq 0 ]] && iot_service_menu stop || true
     [[ $START_MQTT -eq 1 ]] && iot_service_mqtt stop || true
     [[ $START_AP -eq 1 ]] && iot_service_ap stop || true
     [[ -n "$DIRECT_PIDS" ]] && kill $DIRECT_PIDS 2>/dev/null || true
@@ -319,6 +342,10 @@ start_services_direct() {
     fi
     if [[ $START_WEB -eq 1 ]]; then
         iot_service_web start &
+        DIRECT_PIDS="$DIRECT_PIDS $!"
+    fi
+    if [[ $START_MENU -eq 1 && $START_WEB -eq 0 ]]; then
+        iot_service_menu start &
         DIRECT_PIDS="$DIRECT_PIDS $!"
     fi
     if [[ $START_AP -eq 1 ]]; then
@@ -340,6 +367,7 @@ start_services_direct() {
 
 stop_services() {
     [[ $START_WEB -eq 1 ]] && iot_service_web stop || true
+    [[ $START_MENU -eq 1 && $START_WEB -eq 0 ]] && iot_service_menu stop || true
     [[ $START_MQTT -eq 1 ]] && iot_service_mqtt stop || true
     [[ $START_AP -eq 1 ]] && iot_service_ap stop || true
 
@@ -358,6 +386,7 @@ show_status() {
     fi
 
     iot_service_web status
+    iot_service_menu status
     iot_service_mqtt status
     iot_service_ap status
 }

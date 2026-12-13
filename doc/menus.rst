@@ -40,7 +40,8 @@ Menus
      - Textual AP/WiFi configurator; also embedded in the Textual menu.
    * - Web menu
      - ``bin/iot_server`` (``iot menu server``)
-     - Serves the Textual menu in a browser via ``textual-serve``.
+     - Serves the Textual menu in a browser via ``textual-serve``. Caddy
+       serves it at ``/menu/``; ``bin/menu_starter`` runs the backend.
    * - Legacy Python menu
      - ``bin/user_menu-python.py``
      - Old ``prompt_toolkit`` menu; deprecated and not started by ``iot menu``.
@@ -48,6 +49,11 @@ Menus
      - ``bin/wifi_setup_*``, ``bin/wifi_openwrt_*``, ``bin/setup_*conf``
      - Interactive shell prompts used by the menus; being folded into Textual
        screens.
+
+The web menu is also a service. ``iot service start --web`` (and the default
+``iot service start``) starts it behind Caddy, at ``https://<gateway>/menu/``
+(``http://localhost:40080/menu/`` with the local Caddy config).
+``iot service start --menu`` runs the menu alone on ``localhost:8000``.
 
 Testing actions without a TUI
 -----------------------------

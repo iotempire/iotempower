@@ -62,9 +62,11 @@ Gateway Services and Access Point
    * - Command
      - Description
    * - ``iot service <start|stop|restart|status|view>``
-     - Orchestrate web, Node-RED, MQTT, and access point services with selectors (``--web``, ``--mqtt``, ``--ap``) or ``--all``/``--default``; tmux mode is default, ``--no-tmux`` runs directly, and ``view`` attaches to the tmux session. Web services are then available by default on http://localhost:40080
+     - Orchestrate web, Node-RED, MQTT, access point, and browser menu services with selectors (``--web``, ``--menu``, ``--mqtt``, ``--ap``) or ``--all``/``--default``; tmux mode is default, ``--no-tmux`` runs directly, and ``view`` attaches to the tmux session. Web services are then available by default on http://localhost:40080, and the browser menu at /menu/.
    * - ``iot_service_web <start|stop|status> [full]``
-     - Start/stop/status for web stack services.
+     - Start/stop/status for web stack services (Node-RED, Caddy, browser menu).
+   * - ``iot_service_menu <start|stop|status>``
+     - Start/stop/status for the browser-served Textual menu.
    * - ``iot_service_mqtt <start|stop|status> [interfaces...]``
      - Start/stop/status for local MQTT broker service.
    * - ``iot_service_ap <start|stop|status> [options]``
@@ -110,7 +112,7 @@ Documentation, Testing, and Maintenance
    * - ``iot doc clean``
       - Remove generated documentation artifacts.
    * - ``iot doc serve``
-      - Build docs and serve them locally for testing (default port: ``8000``); for regular gateway web serving use ``iot service web``.
+      - Build docs and serve them locally for testing (default port: ``8000``, which the browser menu also uses; do not run both at once). For regular gateway web serving use ``iot service web``.
    * - ``iot test [compile|deploy|hardware|install|smoketest|simple|device]``
       - Run pytest-based test subsets including compile, deploy, hardware, install, smoketest, simple, and per-device compilation checks.
    * - ``iot test <device> [pytest-args...]``

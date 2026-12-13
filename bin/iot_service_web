@@ -24,7 +24,7 @@ case "$ACTION" in
         web_stop
         ;;
     status)
-        if pgrep -f /bin/web_starter >/dev/null || pgrep -x caddy >/dev/null || pgrep -f node-red >/dev/null; then
+        if pgrep -f /bin/web_starter >/dev/null || pgrep -x caddy >/dev/null || pgrep -f node-red >/dev/null || pgrep -f iot_menu_new/serve.py >/dev/null; then
             echo "web: running"
         else
             echo "web: not running"

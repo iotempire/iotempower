@@ -5,6 +5,23 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-017: The browser menu replaces CloudCmd behind Caddy
+--------------------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: CloudCmd was retired in the web starter but its Caddy proxy stayed.
+The Textual menu can now be served in a browser via ``textual-serve``.
+Decision: Serve the browser menu at ``/menu/`` through Caddy with
+``handle_path`` (which strips the prefix) and ``X-Forwarded-Prefix``, and
+derive the public URL from the request so the websocket and static URLs work
+on any hostname. ``iot service`` gains a ``menu`` service; the ``web`` service
+starts it too, so the default ``iot service start`` exposes it. The homepage
+links to ``/menu/`` instead of CloudCmd.
+Consequences: ``--menu`` runs the menu alone on localhost:8000 (local only);
+``--web`` and the default start it behind Caddy. Port 8000 is the menu backend,
+so ``iot doc serve`` should not run at the same time.
+Related: ADR-015, ADR-016, ``doc/menus.rst``, ``doc/tool-support.rst``.
+
 ADR-016: Installer owns dependencies; upgrade refreshes them
 ------------------------------------------------------------
 Status: accepted

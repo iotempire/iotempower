@@ -3,7 +3,7 @@ if [[ $# -gt 0 || "$*" = "help" || "$*" = "-h" || "$*" = "--help" ]]; then
 cat << EOF
 Syntax: web_stop
 
-Stops looping Node-RED.
+Stops the web services (Node-RED, Caddy, and the browser menu).
 
 EOF
 exit 1
@@ -13,6 +13,6 @@ fi
 
 pkill -f /bin/web_starter
 pkill -f caddy
-cloudcmd_stop
+menu_stop
 nodered_stop
 
