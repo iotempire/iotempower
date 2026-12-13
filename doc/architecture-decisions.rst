@@ -5,6 +5,24 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-014: M5StickS3 timed sleep uses the ESP32 timer, not Power.timerSleep
+------------------------------------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: The StickS3 has no RTC chip. M5Unified maps ``board_M5StickS3`` to an
+RX8130, so ``M5.Rtc`` stays disabled. ``Power.timerSleep(seconds)`` then calls
+``_powerOff(false)``, which powers off M5PM1 with no wake source, so the board
+stays off until the power button is pressed. Verified on hardware with a timed
+``sleep 8000``.
+Decision: In ``enter_deep_sleep``, use the ESP32-S3 native timer deep sleep
+(``esp_sleep_enable_timer_wakeup`` + ``esp_deep_sleep_start``) for
+``ENV_M5STICKS3``. Keep ``StickCP2.Power.timerSleep`` for the Plus2, which has
+an RTC. Indefinite sleep and shutdown still use ``Power.deepSleep`` /
+``powerOff`` and wake on the power button.
+Consequences: Timed sleep wakes and reconnects on the StickS3. Plus2 behavior is
+unchanged.
+Related: ADR-010, ADR-012, m5stack/M5Unified issue #417.
+
 ADR-013: Correct the moving median filter fill phase
 ----------------------------------------------------
 Status: accepted

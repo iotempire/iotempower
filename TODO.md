@@ -61,9 +61,10 @@ skipped; the rest of the open bug reports are below.
 - [x] **Run the M5StickS3 hardware check** in `doc/testing.rst` on the
       connected board: display, IMU, buttons, speaker tones, battery, MQTT,
       and OTA deploy pass.
-- [ ] **M5StickS3 deep sleep and shutdown.** Still needs a power-cycle test:
-      publish `sleep <ms>` and `shutdown` to `sleep_mgr/set`, confirm wake and
-      power-off.
+- [x] **M5StickS3 indefinite sleep and shutdown.** `shutdown` and indefinite
+      `sleep` both power off and wake on the power button.
+- [ ] **M5StickS3 pre-sleep status.** `sleep <ms>` deep-sleeps before
+      `sleeping_for_<ms>ms` is delivered. Publish it inline or delay the sleep.
 - [ ] **Run the GitHub Actions compilation workflow once** to confirm the new
       `m5sticks3`, `melody`, and `sleep_mgr` PR set.
 
@@ -106,3 +107,6 @@ skipped; the rest of the open bug reports are below.
       reports a real percentage instead of `-2147483648` (ADR-013).
 - [x] Documented the M5StickS3 flash and boot button sequence in
       `doc/deployment-process.rst`.
+- [x] Fixed M5StickS3 timed deep sleep: the board has no RTC chip, so use the
+      ESP32 timer instead of `Power.timerSleep`; `sleep 10000` wakes and
+      reconnects (ADR-014).

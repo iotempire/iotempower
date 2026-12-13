@@ -255,8 +255,16 @@ void SleepManager::enter_deep_sleep(unsigned long duration_ms) {
         ulog(F("Sleep: entering deep sleep for %lu ms"), duration_ms);
 
 #if IOTEMPOWER_M5_POWER
+    #ifdef ENV_M5STICKS3
+        // The StickS3 has no RTC chip, so Power.timerSleep() would power the
+        // board off with no wake source. Use the ESP32-S3 timer deep sleep;
+        // M5PM1 stays powered and the ESP wakes itself.
+        esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
+        esp_deep_sleep_start();
+    #else
         esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
         StickCP2.Power.timerSleep(duration_ms / 1000);     // seconds
+    #endif
 #elif defined(ESP8266)
         ESP.deepSleep(duration_ms * 1000); // microseconds
 #elif defined(ESP32)
