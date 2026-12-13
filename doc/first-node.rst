@@ -24,11 +24,11 @@ what a *node* is, check the `architecture chapter <architecture.rst>`_).
 IoTempower supports, among others, the following microcontroller boards
 (for more supported boards, check the `hardware chapter <hardware.rst>`_):
 
-- Wemos D1 Mini Mini
+- Wemos D1 Mini
 - NodeMCU
 - Espresso Lite V2
 - esp32 webkit mini
-- M5StickC and M5StickC Plus (not yet Plus2)
+- M5StickC, M5StickC Plus, M5StickC Plus2, and M5StickS3
 
 Creating an IoTempower System Folder
 ====================================
@@ -90,7 +90,7 @@ If you look at ``~/iot-systems/demo/system.conf``, you should see the following:
   #IOTEMPOWER_AP_PASSWORD="internetofthings"
 
   # Connect data for local MQTT broker
-  # If not defined, the same as IOTEMPOWERAP_IP from $IOTEMPWOER_ROOT/etc/iotempower.conf default
+  # If not defined, the same as IOTEMPOWER_AP_IP from $IOTEMPOWER_ROOT/etc/iotempower.conf default
   #IOTEMPOWER_MQTT_HOST="mosquitto-host"
   
 As you see, everything is commented out and does not require immediate attention,
@@ -142,7 +142,7 @@ find and note down its IP address and ignore the next indented text block.
   Enter iot environment (with for example ``iot`` command).
 
   Create a global iot configuration for this Linux installation
-  by copying ``etc/iotempower.example.conf`` to to just iotempower.conf:
+  by copying ``etc/iotempower.conf.example`` to just ``iotempower.conf``:
 
   ``cp "$IOTEMPOWER_ROOT/etc/iotempower.conf.example" "$IOTEMPOWER_ROOT/etc/iotempower.conf"``
 

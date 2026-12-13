@@ -55,6 +55,13 @@ skipped; the rest of the open bug reports are below.
 - [ ] **Check the MQTT TLS example against the current broker config.** The
       guide is from May 2026; verify ports, certificate paths, and node
       flags before the next course run.
+- [ ] **CloudCmd is documented as removed but still wired.** `doc/quickstart.rst`
+      says CloudCmd was removed, but `etc/caddyfile.local` still proxies
+      `/cloudcmd` and several pages still mention it (`legacy.rst`,
+      `resources.rst`, `first-node-pi-dongle.rst`,
+      `installation-raspberry-pi.rst`, `projects_help/recap_IoT_Forest.rst`,
+      `node_help/setup.cpp.rst`). Remove the proxy and the stale mentions, or
+      restore the feature.
 
 ## Testing
 

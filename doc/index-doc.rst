@@ -45,6 +45,8 @@ Table of Contents
 
 - `Further Documentation </doc/further-doc.rst>`_
 
+- `Testing </doc/testing.rst>`_
+
 - `Command Reference </doc/node_help/commands.rst>`_
 
 - `Project Reference </doc/projects_help/projects.rst>`_
