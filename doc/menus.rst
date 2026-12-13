@@ -92,13 +92,15 @@ Keyboard shortcuts
 ~~~~~~~~~~~~~~~~~~
 
 The menu accepts single-key shortcuts, like the classic menu; the key is shown
-in parentheses on each button.
+in parentheses on each button. The basic menu keeps deploy, new folder, MQTT,
+and exit; the other actions are under Advanced.
 
-- Basic: ``D`` deploy, ``A`` adopt, ``C`` WiFi setup, ``N`` new folder,
-  ``V`` advanced, ``M`` MQTT, ``W`` web starter, ``P`` AP configurator,
-  ``J`` classic menu, ``X`` exit.
-- Advanced: ``P`` pre-flash, ``I`` initialize serial, ``U`` upgrade,
-  ``Y`` new system, ``S`` shell, ``O`` shutdown, ``B``/``X`` back.
+- Basic: ``D`` deploy, ``N`` new folder, ``V`` advanced, ``M`` MQTT,
+  ``X`` exit.
+- Advanced: ``A`` adopt, ``C`` WiFi setup, ``W`` web starter,
+  ``G`` AP configurator, ``J`` classic menu, ``P`` pre-flash,
+  ``I`` initialize serial, ``U`` upgrade, ``Y`` new system, ``S`` shell,
+  ``O`` shutdown, ``B``/``X`` back.
 - WiFi: ``W`` system.conf credentials, ``R`` OpenWRT setup, ``U`` update
   OpenWRT credentials, ``P`` Pi gateway WiFi, ``B``/``X`` back.
 - MQTT: ``L`` listen, ``P`` publish, ``B``/``X`` back.

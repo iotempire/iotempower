@@ -63,21 +63,22 @@ self.SCREENS: dict                                # Screen factory registry
 
 ---
 
-### 3. BasicMenu (Navigation)
+### 3. Menus (Navigation)
 
-- **File**: `lib/iot_menu_new/menus/basic_menu.py`
-- **Role**: Main menu widget; displays buttons to navigate to all major screens
-- **Buttons**:
-  - Deploy
-  - Adopt
-  - New Node
-  - New Folder
-  - WiFi Setup
-  - OpenWrt Setup
-  - System Template
-  - Upgrade IoT
-  - Web Starter
-  - AP Configurator
+- **Files**: `lib/iot_menu_new/menus/*.py`
+- **Role**: Right-panel menus. Single-key shortcuts press the matching button;
+  Back returns to the previous menu.
+
+Basic (`basic_menu.py`): Deploy (D), Create New Folder (N), Advanced (V),
+MQTT (M), Exit (X).
+
+Advanced (`advanced_menu.py`): Adopt (A), Wifi Network Setup (C),
+Web starter (W), AP Configurator (G), Classic (Node.js) menu (J),
+Pre-Flash Wemos (P), Initialize Serial (I), Upgrade (U), Create New System (Y),
+Shell Escape (S), Shutdown/Poweroff (O), Back (B).
+
+Submenus: WiFi (`wifi_menu.py`: W/R/U/P, Back) and MQTT (`mqtt_menu.py`:
+L/P, Back).
 
 ---
 

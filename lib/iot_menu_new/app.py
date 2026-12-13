@@ -81,17 +81,17 @@ class IotMenu(App[None]):
     MENU_SHORTCUTS = {
         "basic": {
             "d": "deploy",
-            "a": "adopt",
-            "c": "wifi",
             "n": "folder",
             "v": "advanced",
             "m": "mqtt_menu",
-            "w": "web_starter",
-            "p": "ap_configurator",
-            "j": "classic",
             "x": "exit",
         },
         "advanced": {
+            "a": "adopt",
+            "c": "wifi",
+            "w": "web_starter",
+            "g": "ap_configurator",
+            "j": "classic",
             "p": "wemos",
             "i": "initialize",
             "u": "upgrade",
@@ -117,10 +117,18 @@ class IotMenu(App[None]):
         },
     }
 
+    MENU_WIDGETS = {
+        "basic": BasicMenu,
+        "advanced": AdvancedMenu,
+        "wifi": WifiMenu,
+        "mqtt": MqttMenu,
+    }
+
     def __init__(self, start_path: str | None = None, **kwargs):
         super().__init__(**kwargs)
         self.current_path = Path(start_path or Path.cwd())
         self.active_menu = "basic"
+        self.menu_stack: list[str] = []
 
         # Web starter background process state at the App level
         self.web_starter: asyncio.subprocess.Process | None = None
@@ -287,39 +295,36 @@ class IotMenu(App[None]):
         if screen_factory:
             self.push_screen(screen_factory())
 
-    @on(Button.Pressed, "#advanced")
-    def action_remove_Basic_menu_and_add_Advanced(self) -> None:
-        new_advanced_menu = AdvancedMenu()
+    def show_menu(self, name: str) -> None:
         menu_panel = self.query_one("#menu_panel")
         menu_panel.remove_children()
-        menu_panel.mount(new_advanced_menu)
-        self.active_menu = "advanced"
+        menu_panel.mount(self.MENU_WIDGETS[name]())
+        self.active_menu = name
+
+    def open_menu(self, name: str) -> None:
+        if name != self.active_menu:
+            self.menu_stack.append(self.active_menu)
+            self.show_menu(name)
+
+    def back_menu(self) -> None:
+        previous = self.menu_stack.pop() if self.menu_stack else "basic"
+        self.show_menu(previous)
+
+    @on(Button.Pressed, "#advanced")
+    def open_advanced_menu(self) -> None:
+        self.open_menu("advanced")
 
     @on(Button.Pressed, "#mqtt_menu")
-    def action_remove_Basic_menu_and_add_mqtt_menu(self) -> None:
-        new_mqtt_menu = MqttMenu()
-        menu_panel = self.query_one("#menu_panel")
-        menu_panel.remove_children()
-        menu_panel.mount(
-            new_mqtt_menu
-        )
-        self.active_menu = "mqtt"
-
-    @on(Button.Pressed, "#back")
-    def action_remove_menu_and_add_Basic(self) -> None:
-        new_basic_menu = BasicMenu()
-        menu_panel = self.query_one("#menu_panel")
-        menu_panel.remove_children()
-        menu_panel.mount(new_basic_menu)
-        self.active_menu = "basic"
+    def open_mqtt_menu(self) -> None:
+        self.open_menu("mqtt")
 
     @on(Button.Pressed, "#wifi")
-    def action_remove_Basic_menu_and_add_wifi(self) -> None:
-        new_wifi_menu = WifiMenu()
-        menu_panel = self.query_one("#menu_panel")
-        menu_panel.remove_children()
-        menu_panel.mount(new_wifi_menu)
-        self.active_menu = "wifi"
+    def open_wifi_menu(self) -> None:
+        self.open_menu("wifi")
+
+    @on(Button.Pressed, "#back")
+    def back_to_previous_menu(self) -> None:
+        self.back_menu()
 
     @on(Button.Pressed, "#pop")
     def pop_screen_new(self) -> None:
