@@ -89,7 +89,7 @@ Contents
 The testing folder for the IoTempower project is located at `iot/tests`. The files that start with the `test` prefix are actual test files. Other files contain shared functionalities and configuration for tests.
 
 Software Configuration and File Descriptions
------------------
+--------------------------------------------
 
 1.  **conf_data.py**: Contains configurations and test cases used by the test files. This file includes several variables:
     
@@ -137,7 +137,7 @@ Software Configuration and File Descriptions
     - **Input**: `installation.json`, generated during installation.
     - **Note**: Not necessary if using Docker or Raspberry Pi images.
 
-3.  **test_compile.py**: Tests the compilation process. The compilation is a process where the framework takes node configurations and generates binary files to upload to the actual device. This process can be done in a fully isolated manner. In `data.py`, there is an example where:
+3.  **test_compilation.py**: Tests the compilation process. The compilation is a process where the framework takes node configurations and generates binary files to upload to the actual device. This process can be done in a fully isolated manner. In `conf_data.py`, there is an example where:
     - `boards` variable lists all devices.
     - `devices` variable lists sensor names and syntaxes that can be compiled with all boards.
     - `isolated_combinations_to_test` variable contains combinations of sensors and boards that can only run on specific boards.
@@ -146,7 +146,7 @@ Software Configuration and File Descriptions
     - **Details**:
       - Uses `boards` and `devices` lists to create all possible combinations.
       - `isolated_combinations_to_test` contains specific sensor-board combinations.
-    - **Example**: Refer to `data.py` for how devices and sensors are combined.
+    - **Example**: Refer to `conf_data.py` for how devices and sensors are combined.
 
 4.  **test_deploy.py**: Requires a Raspberry Pi device to be connected to the network. Normally, the Pi registers itself in the local network under the name `iotgateway`. If this is not the case for you, change the `gateway_host` variable in `conf_data.py`. You should configure SSH connection before running tests (see details at "https://www.ssh.com/academy/ssh/copy-id"). The actual testing parameters are assigned to the `cases_for_deployment` variable, which is a list of tuples. Each tuple represents a separate test and holds three values:
     - The board name for `node.conf` file.
@@ -155,7 +155,7 @@ Software Configuration and File Descriptions
 
     - **Purpose**: To verify that the deployment process works correctly on a Raspberry Pi.
     - **Details**:
-      - Change `gateway_host` in `data.py` if `iotgateway` is not used.
+      - Change `gateway_host` in `conf_data.py` if `iotgateway` is not used.
       - Configure SSH as described at "https://www.ssh.com/academy/ssh/copy-id".
       - `cases_for_deployment` lists test cases, each with a board name, setup lines, and MQTT topic-payload expectations.
 
@@ -163,9 +163,25 @@ Software Configuration and File Descriptions
     - **Purpose**: To verify that after the deployment process the physical changes also takes effect rather than seeing those changes in serial or MQTT channel.
     - **Details**: `cases_for_hardware` lists test cases and new tests cases should be added to that list.
 
+6.  **test_deploy_lock.py**: Checks that a locked deploy prints the warning instead of failing silently.
+
+M5StickS3 Hardware Check
+------------------------
+
+The M5StickS3 test node lives in
+``ulnoiot-configs/testing/testsystem/m5sticks3-test``.
+
+- Flash it with ``deploy serial``.
+- The display shows IMU, battery, charging, USB, and the button counters.
+- Buttons A and B should beep high and low.
+- MQTT topics: ``m5sticks3-test/sleep_mgr``, ``.../battery``,
+  ``.../battery/charging``, ``.../battery/usb``.
+- Send ``sleep 30000`` to check wake and reconnect.
+- Send ``shutdown`` only when ready to power-cycle the board.
+
 
 Hardware configuration
-----------
+----------------------
 
 
 To set up deployment and hardware testing you should define address of the node device in conf file.

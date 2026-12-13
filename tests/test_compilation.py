@@ -7,9 +7,8 @@ local_dir = os.getenv("IOTEMPOWER_LOCAL", "")
 test_dir = os.path.join(local_dir, ".tests", "test_compilation")
 cache_dir = os.path.join(local_dir, "compile_cache", "platformio")
 
-# Cleaning the cache whenever the tests are run
-shutil.rmtree(cache_dir, ignore_errors=True)
-
+# Do not wipe the shared PlatformIO cache here: it is also the normal build
+# cache. Set IOTEMPOWER_TEST_REMOVE_CACHE=true to clean it after each test.
 os.makedirs(test_dir, exist_ok=True)
 open(f"{test_dir}/system.conf", "w").close()
 remove_cache_flag = os.getenv("IOTEMPOWER_TEST_REMOVE_CACHE", "")

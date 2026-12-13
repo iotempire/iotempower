@@ -56,6 +56,14 @@ skipped; the rest of the open bug reports are below.
       guide is from May 2026; verify ports, certificate paths, and node
       flags before the next course run.
 
+## Testing
+
+- [ ] **Run the M5StickS3 hardware check** in `doc/testing.rst` on the
+      connected board. The compile matrix passes; runtime battery, sleep, and
+      shutdown are not yet checked.
+- [ ] **Run the GitHub Actions compilation workflow once** to confirm the new
+      `m5sticks3`, `melody`, and `sleep_mgr` PR set.
+
 ## Done in this pass (2026-12-13)
 
 - [x] Moved agent instructions to `AGENTS.md`; Copilot now points there.
@@ -84,3 +92,10 @@ skipped; the rest of the open bug reports are below.
       USB, and shutdown are guarded by `IOTEMPOWER_M5_POWER`.
 - [x] Replaced the hand-rolled battery ring buffer and median with
       `Filter_Moving_Median`; the 1 Hz report throttle remains.
+- [x] Stopped `test_compilation.py` from wiping the shared PlatformIO cache.
+- [x] Removed the unused `tests/data.py`; `doc/testing.rst` now points to
+      `conf_data.py` and `test_compilation.py`.
+- [x] Added `m5stickc_plus2`, `melody`, `virtual`, `i2s_player`, and
+      `sd_audio` to the compilation matrix.
+- [x] Added `tests/test_deploy_lock.py` to guard the #22 lock warning.
+- [x] Added `m5sticks3`, `melody`, and `sleep_mgr` to the PR CI smoke set.
