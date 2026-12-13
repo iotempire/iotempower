@@ -35,6 +35,7 @@ from screens.advanced.initialize_serial import InitializeSerial
 from screens.advanced.system_template_screen import SystemTemplate
 from screens.advanced.upgrade_screen import UpgradeIot
 from screens.basic.web_starter_screen import WebStarter
+from screens.action_screen import ActionScreen
 from screens.file_editor_screen import FileEditorScreen
 from screens.advanced.shell_esc import ShellScreen
 from screens.mqtt.mqtt_listen_screen import MqttListenScreen
@@ -100,6 +101,9 @@ class IotMenu(App[None]):
             "mqtt_listen": lambda: MqttListenScreen(self.current_path),
             "mqtt_publish": lambda: MqttPublishScreen(self.current_path),
             "ap_configurator": lambda: __import__("iot_menu_new.screens.basic.ap_configurator_screen", fromlist=["APConfiguratorScreen"]).APConfiguratorScreen(),
+            "shutdown": lambda: ActionScreen("shutdown", self.current_path),
+            "wifi_update": lambda: ActionScreen("wifi-update", self.current_path),
+            "wifi_gateway": lambda: ActionScreen("wifi-gateway", self.current_path),
         }
 
     # ---------------------------
@@ -234,7 +238,7 @@ class IotMenu(App[None]):
         self.pop_screen()
         self.push_screen(Failed(error.error, error.code))
 
-    @on(Button.Pressed, "#deploy,#adopt,#folder,#wifi_conf,#openwrt,#wemos,#initialize,#new_system_template,#upgrade,#web_starter,#ap_configurator,#shell_escape,#mqtt_listen,#mqtt_publish")
+    @on(Button.Pressed, "#deploy,#adopt,#folder,#wifi_conf,#openwrt,#wemos,#initialize,#new_system_template,#upgrade,#web_starter,#ap_configurator,#shell_escape,#mqtt_listen,#mqtt_publish,#shutdown,#wifi_update,#wifi_gateway")
     def action_deployment_screen(self, event: Button.Pressed) -> None:
         screen_factory = self.SCREENS.get(event.button.id)
         if screen_factory:

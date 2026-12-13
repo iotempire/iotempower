@@ -7,7 +7,7 @@
 
 function usage() {
 cat << EOF
-Syntax: iot_menu [list|textual|classic|ap|server|help]
+Syntax: iot_menu [list|textual|classic|ap|server|test|help]
 
 Open an IoTempower terminal menu.
 
@@ -17,6 +17,7 @@ Open an IoTempower terminal menu.
   ap             Standalone AP configurator from lib/ap_configurator.
   server, web    Serve the Textual menu over HTTP (iot_server).
   list           List the available menus and their state.
+  test, --test   Run a menu action without a TUI (dry run; see --list).
   help           Show this help.
 
 Set IOTEMPOWER_MENU=classic to force the classic menu when no subcommand is
@@ -51,6 +52,11 @@ run_ap() {
     exec "$textual_python" ap_configurator.py "$@"
 }
 
+run_headless() {
+    cd "$IOTEMPOWER_ROOT/lib/iot_menu_new" || exit 1
+    exec "$textual_python" headless.py "$@"
+}
+
 list_menus() {
     cat << EOF
 IoTempower terminal menus:
@@ -63,6 +69,9 @@ IoTempower terminal menus:
 Interactive helpers being folded into the Textual menu:
   bin/user_menu-python.py          Old prompt_toolkit menu (deprecated).
   bin/wifi_setup_*                 WiFi and OpenWRT setup prompts.
+
+Test actions without a TUI:
+  iot menu --test --list
 EOF
 }
 
@@ -89,6 +98,10 @@ case "${1:-}" in
     server|web)
         shift
         exec iot_server "$@"
+        ;;
+    test|--test)
+        shift
+        run_headless "$@"
         ;;
     list)
         list_menus

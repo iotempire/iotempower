@@ -72,6 +72,10 @@ skipped; the rest of the open bug reports are below.
 - [ ] **Remove the duplicate Textual prototype.** `lib/iot_menu_new/iot_menu_main.py`
       duplicates menus and screens that already exist under `menus/` and
       `screens/`.
+- [ ] **Fix the WiFi helper scripts.** `bin/setup_iotempowerconf` writes to a
+      hardcoded `/home/renato/iot/etc/iotempower.conf`; use `$IOTEMPOWER_ROOT`.
+      `bin/wifi_credentials_temp` overrides the entered MQTT IP with the gateway
+      IP. `iot menu --test` prints the commands and inputs these scripts get.
 
 ## Testing
 

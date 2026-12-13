@@ -9,5 +9,5 @@ class AdvancedMenu(VerticalScroll):
         yield Button("Upgrade", id="upgrade")
         yield Button("Create New System", id="new_system_template")
         yield Button("Shell Escape" ,id="shell_escape")
-        yield Button("Shutdown/Poweroff")
+        yield Button("Shutdown/Poweroff", id="shutdown")
         yield Button("Back", id="back")

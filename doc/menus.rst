@@ -49,6 +49,24 @@ Menus
      - Interactive shell prompts used by the menus; being folded into Textual
        screens.
 
+Testing actions without a TUI
+-----------------------------
+
+``iot menu --test`` runs the same actions without starting the Textual UI, so
+you can check what a menu entry does and see the result from a terminal:
+
+.. code-block:: bash
+
+   iot menu --test --list
+   iot menu --test deploy --path ~/iot-systems/demo
+   iot menu --test wifi-update --path ~/iot-systems/demo --ssid lab --password secret
+   iot menu --test shutdown                 # dry run
+   iot menu --test shutdown --run --force   # actually power off
+
+By default it prints the working directory, the command, and the stdin it
+would send (passwords are hidden). Add ``--run`` to execute; destructive
+actions also need ``--force``.
+
 The Textual menu
 ----------------
 
@@ -60,6 +78,8 @@ Start it with ``iot menu textual`` (or plain ``iot menu``). It provides:
 - MQTT listen and publish consoles.
 - The web starter log viewer.
 - The AP configurator, embedded.
+- Shutdown/poweroff, WiFi update, and gateway setup, through the shared action
+  screen.
 - A "Classic (Node.js) menu" button, so the old menu stays reachable.
 
 Run it directly during development with the repository virtual environment:
