@@ -66,9 +66,12 @@ skipped; the rest of the open bug reports are below.
       menu with a classic fallback. Port the remaining Node.js-only flows and
       the `bin/wifi_setup_*` / `bin/wifi_openwrt_*` prompts into Textual
       screens, then retire `bin/user_menu.js` and `bin/user_menu-python.py`.
-- [ ] **Install `textual-serve` in the environment.** `lib/iot_menu_new/requirements.txt`
-      lists `textual-serve`, but the current venv lacks it, so `iot menu server`
-      (`bin/iot_server`) fails. Install it from `iot_install`.
+- [x] **Install `textual-serve` in the environment.** Added `textual-serve`
+      to `lib/iot_installs/requirements.txt` so `iot_install` and `iot upgrade`
+      provide it for `iot menu server`.
+- [ ] **Deduplicate the menu requirements.** `lib/iot_menu_new/requirements.txt`
+      repeats the `textual`, `textual-serve`, and `paho-mqtt` pins now in
+      `lib/iot_installs/requirements.txt`. Keep one source of truth.
 - [ ] **Remove the duplicate Textual prototype.** `lib/iot_menu_new/iot_menu_main.py`
       duplicates menus and screens that already exist under `menus/` and
       `screens/`.

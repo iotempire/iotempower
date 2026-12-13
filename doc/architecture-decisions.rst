@@ -5,6 +5,25 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-016: Installer owns dependencies; upgrade refreshes them
+------------------------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: ``iot_install`` installed Python dependencies from
+``lib/iot_installs/requirements*.txt``, but ``iot upgrade`` only pulled code.
+A new requirement (``textual-serve``) or a raised minimum version reached
+users only after a full reinstall. ``iot menu server`` also started with the
+system ``python3``, which lacks ``textual-serve``.
+Decision: Keep one dependency source, ``lib/iot_installs/requirements*.txt``.
+After ``git pull``, ``iot upgrade`` reinstalls them with ``--upgrade`` when a
+requirement file changed in the pull, and clears the PlatformIO library cache
+when the board configuration changed. ``bin/iot_server`` runs from the
+IoTempower venv and ``serve.py`` starts the app with ``sys.executable``.
+Consequences: New and raised dependencies arrive with ``iot upgrade``. A pull
+that changes requirements upgrades all packages in the file to the newest
+allowed version. ``iot menu server`` works without a manual pip install.
+Related: ADR-015, ``doc/menus.rst``, TODO menu consolidation.
+
 ADR-015: One entry point for the terminal menus
 ----------------------------------------------
 Status: provisional

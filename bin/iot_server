@@ -34,7 +34,14 @@ if [[ ! -f "$SERVER_SCRIPT" ]]; then
     exit 1
 fi
 
-PYTHON_BIN="${PYTHON_BIN:-python3}"
+# Prefer the IoTempower venv, which has textual-serve installed.
+if [[ -z "$PYTHON_BIN" ]]; then
+    if [[ -x "$IOTEMPOWER_LOCAL/vp/bin/python" ]]; then
+        PYTHON_BIN="$IOTEMPOWER_LOCAL/vp/bin/python"
+    else
+        PYTHON_BIN=python3
+    fi
+fi
 
 cd "$(dirname "$SERVER_SCRIPT")" || exit 1
 exec "$PYTHON_BIN" "$SERVER_SCRIPT" "$@"

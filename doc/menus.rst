@@ -89,7 +89,9 @@ Run it directly during development with the repository virtual environment:
    cd "$IOTEMPOWER_ROOT/lib/iot_menu_new"
    "$IOTEMPOWER_LOCAL/vp/bin/python" app.py
 
-Dependencies are listed in ``lib/iot_menu_new/requirements.txt``: ``textual``
-for the TUI and ``textual-serve`` for the web server.
+Dependencies are installed from ``lib/iot_installs/requirements.txt`` by
+``iot_install``: ``textual`` for the TUI and ``textual-serve`` for the web
+server. ``iot upgrade`` reinstalls them with ``--upgrade`` when those
+requirement files change in a pull.
 
 See `tool-support.rst <tool-support.rst>`_ for the full command list.
