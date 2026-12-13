@@ -25,17 +25,26 @@ and/or volunteers.
 We are also working on verifying that IoTempower works well on Orange-Pi Zero to
 allow more cost-effective solutions to use iotempower.
 
-Currently the following esp8266-based devices are supported:
+Currently the following microcontroller boards are supported:
 
 - esp8266 (generic available)
     - Wemos D1 Mini, pinout: https://escapequotes.net/esp8266-wemos-d1-mini-pins-and-diagram/
     - NodeMCU, pinout: https://www.reddit.com/r/esp8266/comments/9q3314/nodemcu_v1_v2_v3_size_and_pinout_comparison/
+    - wroom-02 (ESP-WROOM-02)
     - ESP-M1
     - Espresso Lite V2
     - Sonoff and Sonoff Touch
 - esp32 (generic available)
-    - wroom-02
     - esp32minikit (mh-et live), pinout: http://esp32.net/images/MH-ET-LIVE/ESP32-MiniKit/MH-ET-LIVE_ESP32-MiniKit.jpg
+    - esp32dev, cyd (Cheap Yellow Display)
+    - lolin_s2_mini (ESP32-S2)
+    - esp32_c3_devkitm_1 (ESP32-C3)
+    - esp32_c6_devkitm_1 (ESP32-C6)
+    - M5StickC, M5StickC Plus, M5StickC Plus2, M5StickS3
+    - M5Stack AtomS3 Lite, M5Stack NanoC6
+
+See the `Examples Reference <projects_help/projects.rst>`_ for board-specific
+pages and wiring notes.
 
 The part of IoTempower running on the esp8266 or esp32 is a standalone C++-based firmware
 managed by `PlatformIO <http://platform.io>`__. However, IoTempower abstracts a

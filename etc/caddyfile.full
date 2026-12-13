@@ -3,7 +3,14 @@ localhost, ulno-envy, iotgateway, iotgateway.localnet, gw.iotempire.net {
     # /home/ulno/tmp/root-ca-test/rootCA.crt /home/ulno/tmp/root-ca-test/rootCA.key
 
 	reverse_proxy /nodered/* localhost:1880
-	reverse_proxy /cloudcmd/* localhost:8000
+
+	# Browser-served Textual menu. handle_path strips /menu before proxying.
+	redir /menu /menu/ 308
+	handle_path /menu/* {
+		reverse_proxy localhost:8000 {
+			header_up X-Forwarded-Prefix /menu
+		}
+	}
 
 	@ext {
 		path_regexp static ^/(.*)(.rst)|(.md)$

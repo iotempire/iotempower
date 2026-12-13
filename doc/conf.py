@@ -32,10 +32,9 @@ project = 'IoTempower Documentation'
 copyright = '2024, IoTempower Community'
 author = 'IoTempower Community'
 
-# The short X.Y version
-version = ''
-# The full version, including alpha/beta/rc tags
-release = ''
+# The short X.Y version and the full release both follow the repository VERSION file.
+with open(os.path.join(os.environ["IOTEMPOWER_ROOT"], "VERSION")) as version_file:
+    version = release = version_file.read().strip()
 
 
 # -- General configuration ---------------------------------------------------

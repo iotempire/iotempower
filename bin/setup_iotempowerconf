@@ -25,10 +25,14 @@ fi
 #!/usr/bin/env bash
 
 
-# Prompt the user for SSID and password
-source $IOTEMPOWER_ROOT/etc/wifi_credentials
-# Create a file and write the SSID and password to it
-cat << EOF > /home/renato/iot/etc/iotempower.conf
+# Read the gateway credentials written by wifi_credentials_temp
+if [[ ! -e "$IOTEMPOWER_ROOT/etc/wifi_credentials" ]]; then
+    echo "Missing $IOTEMPOWER_ROOT/etc/wifi_credentials. Configure WiFi first." 1>&2
+    exit 1
+fi
+source "$IOTEMPOWER_ROOT/etc/wifi_credentials"
+# Write the global gateway configuration
+cat << EOF > "$IOTEMPOWER_ROOT/etc/iotempower.conf"
 
 # Configuration options of iotempower
 # This is specific to this hardware platform and iotempower
@@ -42,14 +46,14 @@ cat << EOF > /home/renato/iot/etc/iotempower.conf
 #IOTEMPOWER_AP_DEVICES="wlan1 wlan0"
 
 # Name of accesspoint to create
-IOTEMPOWER_AP_NAME="$SSID"
+IOTEMPOWER_AP_NAME="$IOTEMPOWER_AP_NAME"
 
 # if set to yes, add unique ID from MAC-address as extension to name
 # this is good in classes where you teach iot and have multiple gateways
 IOTEMPOWER_AP_ADDID=no
 
 # Its wifi password to use -> TODO: move to secret file
-IOTEMPOWER_AP_PASSWORD="$Password"
+IOTEMPOWER_AP_PASSWORD="$IOTEMPOWER_AP_PASSWORD"
 
 # Channel to run on (set to actual number)
 # if set to random, will pick one of 2 3 4 5 7 8 9 10
@@ -65,7 +69,7 @@ IOTEMPOWER_AP_HIDDEN=no
 #IOTEMPOWER_AP_BRIDGE=eth0
 
 # IP to pick
-IOTEMPOWER_AP_IP="$GatewayIP"
+IOTEMPOWER_AP_IP="$IOTEMPOWER_AP_IP"
 
 # hostname to export
 # if this is empty, it uses the actual hostname

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+if [[ $# -gt 0 || "$*" = "help" || "$*" = "-h" || "$*" = "--help" ]]; then
+cat << EOF
+Syntax: menu_stop
+
+Stops the browser-served IoTempower menu (textual-serve).
+
+EOF
+exit 1
+fi
+
+[ "$IOTEMPOWER_ACTIVE" = "yes" ] || { echo "IoTempower not active, aborting." 1>&2; exit 1; }
+
+pkill -f /bin/menu_starter
+pkill -f iot_menu_new/serve.py

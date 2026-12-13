@@ -8,11 +8,8 @@
 m5stickc_display(console, 2, 1);           // font 2, rotation 1 (landscape)
 m5stickc_imu(imu, true, true, false, true); // gyro, acc, no ypr, temp
 
-// Attention: "tone" is also the name of an iotempower device, writing
-// M5.Speaker.tone(...) directly here would include that device and fail to
-// compile. Preprocessor lines are ignored by the device detection, so the
-// speaker method is wrapped in a macro.
-#define BEEP(freq, ms) M5.Speaker.tone(freq, ms)
+// The device command is `melody` (alias `rtttl`), so the bare `tone` in
+// M5.Speaker.tone() no longer selects a device (issue #242).
 
 int count_a = 0;
 int count_b = 0;
@@ -22,7 +19,7 @@ input(button_a, BUTTON_A, "released", "pressed")
     .on_change([] (Device& dev) {
         if(dev.is("pressed")) {
             count_a++;
-            BEEP(2000, 200);
+            M5.Speaker.tone(2000, 200);
         }
         return true;
     });
@@ -32,7 +29,7 @@ input(button_b, BUTTON_B, "released", "pressed")
     .on_change([] (Device& dev) {
         if(dev.is("pressed")) {
             count_b++;
-            BEEP(1000, 200);
+            M5.Speaker.tone(1000, 200);
         }
         return true;
     });

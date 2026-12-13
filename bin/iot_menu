@@ -1,26 +1,116 @@
 #!/usr/bin/env bash
 
+# Single entry point ("roof") for the IoTempower terminal menus.
+# The Textual menu (lib/iot_menu_new) is the future default. The original
+# Node.js menu (bin/user_menu.js) and standalone tools stay reachable through
+# subcommands until their flows are ported.
+
 function usage() {
 cat << EOF
-Syntax: iot_shell [menu-entry]
+Syntax: iot_menu [list|textual|classic|ap|server|test|help]
 
-Allow to execute common actions with text/terminal-user-interface interface
-for iotempower.
+Open an IoTempower terminal menu.
 
-You can specify a menu-entry to auto-select as a parameter.
+  (no argument)  Textual menu when available, otherwise the classic menu.
+  textual, tui   Textual menu from lib/iot_menu_new.
+  classic, js    Classic Node.js menu from bin/user_menu.js.
+  ap             Standalone AP configurator from lib/ap_configurator.
+  server, web    Serve the Textual menu over HTTP (iot_server).
+  list           List the available menus and their state.
+  test, --test   Run a menu action without a TUI (dry run; see --list).
+  help           Show this help.
 
+Set IOTEMPOWER_MENU=classic to force the classic menu when no subcommand is
+given.
 EOF
 }
 
-if [[ $# -gt 1 || "$*" = "help" || "$*" = "-h" || "$*" = "--help" ]]; then
-    usage
-    exit 1
-fi
+[ "$IOTEMPOWER_ACTIVE" = "yes" ] || { echo "IoTempower not active, aborting." 1>&2; exit 1; }
 
-[ "$IOTEMPOWER_ACTIVE" = "yes" ] || { echo "IoTempower not active, aborting." 1>&2;exit 1; }
+textual_python="$IOTEMPOWER_LOCAL/vp/bin/python"
 
-# does not work in node 10
-#export NODE_PATH="/usr/lib/node_modules:$IOTEMPOWER_LOCAL/node_modules"
+run_classic() {
+    exec node "$IOTEMPOWER_LOCAL/nodejs/user_menu.js" "$@"
+}
 
-# fix_bin makes sure to copy js-files to the nodejs directory
-exec node "$IOTEMPOWER_LOCAL/nodejs/user_menu.js" "$@"
+run_textual() {
+    if [[ ! -x "$textual_python" ]] || ! "$textual_python" -c 'import textual' >/dev/null 2>&1; then
+        echo "Textual is not available, falling back to the classic menu." 1>&2
+        run_classic
+    fi
+    # Imports need the app directory as cwd; start the tree in the caller's dir.
+    local start_dir="$PWD"
+    if [[ "$1" ]]; then
+        start_dir="$1"
+    fi
+    cd "$IOTEMPOWER_ROOT/lib/iot_menu_new" || exit 1
+    exec "$textual_python" app.py "$start_dir"
+}
+
+run_ap() {
+    cd "$IOTEMPOWER_ROOT/lib/ap_configurator" || exit 1
+    exec "$textual_python" ap_configurator.py "$@"
+}
+
+run_headless() {
+    cd "$IOTEMPOWER_ROOT/lib/iot_menu_new" || exit 1
+    exec "$textual_python" headless.py "$@"
+}
+
+list_menus() {
+    cat << EOF
+IoTempower terminal menus:
+
+  textual   lib/iot_menu_new       Future menu (Textual). Default when available.
+  classic   bin/user_menu.js       Original Node.js menu (legacy).
+  ap        lib/ap_configurator    Standalone AP/WiFi configurator (Textual).
+  server    bin/iot_server         Serve the Textual menu over HTTP.
+
+Interactive helpers being folded into the Textual menu:
+  bin/user_menu-python.py          Old prompt_toolkit menu (deprecated).
+  bin/wifi_setup_*                 WiFi and OpenWRT setup prompts.
+
+Test actions without a TUI:
+  iot menu --test --list
+EOF
+}
+
+case "${1:-}" in
+    "")
+        if [[ "${IOTEMPOWER_MENU:-}" == "classic" ]]; then
+            run_classic
+        else
+            run_textual
+        fi
+        ;;
+    textual|tui|2)
+        shift
+        run_textual "$@"
+        ;;
+    classic|js|node)
+        shift
+        run_classic "$@"
+        ;;
+    ap)
+        shift
+        run_ap "$@"
+        ;;
+    server|web)
+        shift
+        exec iot_server "$@"
+        ;;
+    test|--test)
+        shift
+        run_headless "$@"
+        ;;
+    list)
+        list_menus
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac

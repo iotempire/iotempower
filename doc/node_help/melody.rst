@@ -1,11 +1,20 @@
-tone
-====
+melody
+======
 
 ..  code-block:: cpp
 
-    tone(name, pin/*, pwm frequency is by default 1000*/);
+    melody(name, pin/*, pwm frequency is by default 1000*/);
 
-Create a buzzer tone device based on PWM.
+**Other names:** ``rtttl``
+
+Create a buzzer melody device based on PWM.
+
+..  note::
+
+   This command was called ``tone`` before issue #242. It was renamed to
+   ``melody`` because the generated ``tone`` macro collided with the
+   Arduino and ESP32Servo ``tone()`` function. Update existing setups to
+   ``melody(...)``.
 
 It subscribes to:
 
@@ -17,10 +26,17 @@ It publishes:
 
 Send ``stop`` to ``.../play`` to stop playback immediately.
 
+Setup
+-----
+
+..  code-block:: cpp
+
+    melody(buzzer, D5);
+
 Melody format
 -------------
 
-The tone device uses RTTTL-style strings:
+The melody device uses RTTTL-style strings:
 
 ``name:d=<duration>,o=<octave>,b=<bpm>,k=<key>:<notes>``
 
@@ -44,4 +60,3 @@ Example
 ..  code-block:: text
 
     test:d=4,o=5,b=140,k=am:8a,8b,8c6,8b,4a,4p,8e,8f,8e,2d
-

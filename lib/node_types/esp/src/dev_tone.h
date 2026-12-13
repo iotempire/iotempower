@@ -1,5 +1,10 @@
 // tone.h
 // play melodies on a pwm-controlled buzzer
+//
+// The device command is `melody` (alias `rtttl`); the file and class keep
+// the `Tone` name. It was renamed from `tone` to avoid the global
+// Arduino/ESP32Servo tone() and methods such as M5.Speaker.tone()
+// (issue #242, ADR-011).
 
 #ifndef _TONE_H_
 #define _TONE_H_

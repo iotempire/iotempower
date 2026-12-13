@@ -17,17 +17,17 @@ Screens (DeployScreen, AdoptScreen, WebStarterScreen, etc.)
     ↓
 Script Activation Logic (Python wrappers around bash scripts)
     ├→ Bash Scripts (bin/compile, bin/deploy, bin/adopt, etc.)
-    └→ External Services (CloudCmd, Node-RED, Caddy, MQTT)
+    └→ External Services (Node-RED, Caddy, MQTT)
 ```
 
 ## Component Breakdown
 
 ### 1. serve.py (Entry Point)
 
-- **File**: `lib/iot_menu_2/serve.py`
+- **File**: `lib/iot_menu_new/serve.py`
 - **Role**: HTTP server wrapper using `textual-serve` library
 - **Responsibility**: Spawns the Textual app and provides HTTP access to the TUI
-- **Command**: `python -m iot_menu_2.serve` or via `textual-serve` directly
+- **Command**: `iot menu server` (runs `bin/iot_server`, which runs `serve.py` in this folder)
 
 ```python
 from textual_serve.server import Server
@@ -39,7 +39,7 @@ server.serve()
 
 ### 2. IotMenu App (app.py)
 
-- **File**: `lib/iot_menu_2/app.py`
+- **File**: `lib/iot_menu_new/app.py`
 - **Class**: `IotMenu(App)`
 - **Key Responsibilities**:
   - Maintains the application state (current path, screen stack)
@@ -63,21 +63,22 @@ self.SCREENS: dict                                # Screen factory registry
 
 ---
 
-### 3. BasicMenu (Navigation)
+### 3. Menus (Navigation)
 
-- **File**: `lib/iot_menu_2/menus/basic_menu.py`
-- **Role**: Main menu widget; displays buttons to navigate to all major screens
-- **Buttons**:
-  - Deploy
-  - Adopt
-  - New Node
-  - New Folder
-  - WiFi Setup
-  - OpenWrt Setup
-  - System Template
-  - Upgrade IoT
-  - Web Starter
-  - AP Configurator
+- **Files**: `lib/iot_menu_new/menus/*.py`
+- **Role**: Right-panel menus. Single-key shortcuts press the matching button;
+  Back returns to the previous menu.
+
+Basic (`basic_menu.py`): Deploy (D), Create New Folder (N), Advanced (V),
+MQTT (M), Exit (X).
+
+Advanced (`advanced_menu.py`): Adopt (A), Wifi Network Setup (C),
+Web starter (W), AP Configurator (G), Classic (Node.js) menu (J),
+Pre-Flash Wemos (P), Initialize Serial (I), Upgrade (U), Create New System (Y),
+Shell Escape (S), Shutdown/Poweroff (O), Back (B).
+
+Submenus: WiFi (`wifi_menu.py`: W/R/U/P, Back) and MQTT (`mqtt_menu.py`:
+L/P, Back).
 
 ---
 
@@ -99,7 +100,7 @@ Each screen corresponds to a major workflow and invokes script logic:
 
 ### 5. Script Activation Logic (Python Wrappers)
 
-Located in `lib/iot_menu_2/script_activation_logic/`, these modules wrap bash scripts and provide a Python interface to screens.
+Located in `lib/iot_menu_new/script_activation_logic/`, these modules wrap bash scripts and provide a Python interface to screens.
 
 **Example Structure**:
 ```python
@@ -120,13 +121,13 @@ def deploy_script(path: Path, board: str, port: str):
 
 Core management commands:
 
-- **web_starter** — Launches all web services (CloudCmd, Node-RED, Caddy) in background jobs
+- **web_starter** - Launches the web services (Node-RED, Caddy) in background jobs; CloudCmd is currently to be obsoleted
 - **deploy** — Compiles and uploads firmware to a node
 - **adopt** — Initializes an existing node (reads config, sets up WiFi)
 - **compile** — Compiles firmware without uploading
 - **create_node_template** — Scaffolds a new node folder
 - **create_system_template** — Scaffolds a new system folder
-- **cloudcmd_starter** — Starts the CloudCmd file browser service
+- **cloudcmd_starter** - Starts the CloudCmd file browser service (currently to be obsoleted)
 - **nodered_starter** — Starts Node-RED flow editor
 - **caddy_starter** — Starts the Caddy reverse proxy
 
@@ -158,7 +159,7 @@ The app maintains a real-time log of `web_starter` output:
 
 Launched by `web_starter`:
 
-- **CloudCmd** — File browser and editor; runs on port 8000
+- **CloudCmd** - File browser and editor; runs on port 8000 (currently to be obsoleted)
 - **Node-RED** — Flow editor for home automation; runs on port 1880
 - **Caddy** — Reverse proxy/SSL terminator; exposes services on 80/443
 
@@ -170,7 +171,7 @@ All three communicate with the MQTT broker configured in `system.conf`.
 
 The AP configurator (`lib/ap_configurator`) is embedded in the main app via `APConfiguratorScreen`:
 
-- **Adapter Screen**: `lib/iot_menu_2/screens/ap_configurator_screen.py`
+- **Adapter Screen**: `lib/iot_menu_new/screens/basic/ap_configurator_screen.py`
 - **Behaviour**:
   - Temporarily `chdir()` into `lib/ap_configurator` to preserve script relative paths
   - Installs AP configurator sub-screens into the host app (guarded against duplicates)
@@ -207,8 +208,8 @@ The AP configurator (`lib/ap_configurator`) is embedded in the main app via `APC
 │  ↓                                ↓              ↓
 │ Screen Screens              Scripts        External
 │ Factory  (Deploy,           (Python       Services
-│          Adopt, WiFi)       wrappers)     (CloudCmd,
-│  ┌─────┐                      │           Node-RED)
+│          Adopt, WiFi)       wrappers)     (Node-RED,
+│  ┌─────┐                      │           Caddy, MQTT)
 │  │ web_log_buffer          Bash Scripts    │
 │  │ (deque[str])            (bin/*)         │
 │  │  │                         │            │
@@ -248,7 +249,7 @@ The AP configurator (`lib/ap_configurator`) is embedded in the main app via `APC
 ## File Structure Summary
 
 ```
-lib/iot_menu_2/
+lib/iot_menu_new/
 ├── app.py                          # Main app class and entry point
 ├── serve.py                        # HTTP server wrapper
 ├── screens/
@@ -275,7 +276,7 @@ bin/
 ├── deploy                          # Firmware deploy script
 ├── adopt                           # Node adoption script
 ├── compile                         # Firmware compile script
-├── cloudcmd_starter                # CloudCmd service launcher
+├── cloudcmd_starter                # CloudCmd launcher (to be obsoleted)
 ├── nodered_starter                 # Node-RED service launcher
 ├── caddy_starter                   # Caddy service launcher
 └── ... (other management scripts)

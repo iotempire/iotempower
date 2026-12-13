@@ -21,9 +21,13 @@ Table of Contents
   
   - `Deployment Process </doc/deployment-process.rst>`_
 
+  - `Architecture Decisions </doc/architecture-decisions.rst>`_
+
 - `Supported Hardware </doc/hardware.rst>`_
 
 - `Tool Support </doc/tool-support.rst>`_
+
+- `Menus and Terminal UIs </doc/menus.rst>`_
 
 - `Installation </doc/installation.rst>`_
 
@@ -42,6 +46,8 @@ Table of Contents
 - `Detailed Development Setup Guide </doc/detailed-dev-setup-guide.rst>`_
 
 - `Further Documentation </doc/further-doc.rst>`_
+
+- `Testing </doc/testing.rst>`_
 
 - `Command Reference </doc/node_help/commands.rst>`_
 

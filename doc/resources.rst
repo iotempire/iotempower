@@ -10,7 +10,7 @@ tools:
 - `mosquitto <https://mosquitto.org/>`__
 - `DietPi <https://dietpi.com>`__
 - `lnxrouter <https://github.com/garywill/lnxrouter>`__
-- `cloudcmd <https://github.com/coderaiser/cloudcmd>`__ *(legacy — removed from IoTempower; see* `Legacy / Obsoleted Tools </doc/legacy.rst>`_ *)*
+- `cloudcmd <https://github.com/coderaiser/cloudcmd>`__ *(legacy - currently to be obsoleted in IoTempower; see* `Legacy / Obsoleted Tools </doc/legacy.rst>`_ *)*
 - `FastLed rgb-strip library <https://github.com/FastLED/FastLED>`__,
   unfortunately unstable on teh esp8266 and now extended by
   `NeoPixelBus <https://github.com/Makuna/NeoPixelBus>`__,

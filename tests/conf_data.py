@@ -32,6 +32,7 @@ boards = [
     "esp32_c6_devkitm_1",
     "m5stickc",
     "m5stickc_plus",
+    "m5stickc_plus2",
     "m5sticks3",
     "m5atoms3_lite",
     "m5nanoc6",
@@ -58,6 +59,8 @@ devices = [
     {"device_name": "dht", "example_syntax": "dht(example_name, IOT_TEST_DIGITAL);"},
     {"device_name": "ds18b20", "example_syntax": "ds18b20(example_name, IOT_TEST_DIGITAL);"},
     {"device_name": "servo", "example_syntax": "servo(example_name, IOT_TEST_DIGITAL, 800);"},
+    {"device_name": "melody", "example_syntax": "melody(example_name, IOT_TEST_DIGITAL);"},
+    {"device_name": "virtual", "example_syntax": "virtual(example_name);"},
     {"device_name": "acoustic_distance", "example_syntax": "hcsr04(distance, IOT_TEST_DIGITAL, IOT_TEST_DIGITAL_2);"},
     {"device_name": "laser_distance", "example_syntax": "vl53l0x(example_name);"},
     {
@@ -88,6 +91,22 @@ isolated_combinations_to_test += [("wemos_d1_mini", "rgb_single", "rgb_single(r0
 isolated_combinations_to_test += [
     (board, "rgb_onboard", "rgb_onboard(example_name);")
     for board in ["m5nanoc6", "m5atoms3_lite"]
+]
+isolated_combinations_to_test += [
+    (
+        board,
+        "i2s_player",
+        "i2s_tone(source, 440);\ni2s_player(example_name, IOT_TEST_DIGITAL, IOT_TEST_DIGITAL_2, IOT_TEST_NEOPIXEL_TESTPIN);",
+    )
+    for board in ["esp32minikit", "m5sticks3"]
+]
+isolated_combinations_to_test += [
+    (
+        board,
+        "sd_audio",
+        "sd_card(sd, 2, 4, 6, 8);\nsd_audio(example_name, IN(sd));",
+    )
+    for board in ["esp32minikit", "m5sticks3"]
 ]
 
 # Configuration for deployment test & hardware test

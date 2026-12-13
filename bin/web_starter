@@ -33,9 +33,10 @@ function cleanup {
 trap cleanup SIGINT
 
 # Start your services with prefixed logs
-# cloudcmd_starter 2>&1| add_prefix "cloudcmd" & # we have retired cloudcm, so don't start it here
 nodered_starter 2>&1 | add_prefix "nodered" &
 caddy_starter "$@" 2>&1 | add_prefix "caddy" &
+# Browser-served Textual menu; Caddy proxies it at /menu/.
+menu_starter 2>&1 | add_prefix "menu" &
 
 # Wait for all background jobs to finish
 wait

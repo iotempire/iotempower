@@ -1,0 +1,57 @@
+tsl2561
+=======
+
+..  code-block:: cpp
+
+    tsl2561(name/*, gain is by default false*/);
+
+Create a new TSL2561 ambient light sensor.
+
+The TSL2561 is an I2C lux meter with adjustable gain. It reports the light
+level in lux as an integer. The first five readings after start are discarded
+while the sensor settles, then it reports about every 250 ms.
+
+Parameters
+----------
+
+- ``name``: the name it can be addressed via MQTT in the network. Inside the code
+  it can be addressed via IN(name).
+
+- ``gain``: optional boolean (default false). When true, uses the high gain
+  (16x) range for very low light. Use it only when readings saturate at the
+  low end.
+
+- ``filter_function``: specify a preprocessor for measured values
+  (see `filter <filter.rst>`_).
+
+The driver uses the fixed I2C address ``0x29``.
+
+Example
+-------
+
+..  code-block:: cpp
+
+    tsl2561(lux1);
+
+    tsl2561(lux2, true);  // high gain for low light
+
+Wiring
+------
+
+The TSL2561 is an I2C device that operates at 3.3V:
+
+- **VCC**: Connect to 3.3V
+- **GND**: Connect to ground
+- **SDA**: Connect to the SDA pin of your microcontroller
+- **SCL**: Connect to the SCL pin of your microcontroller
+
+The driver uses I2C address ``0x29`` (the ADDR pin floating). A module with
+ADDR tied to GND (``0x39``) or VCC (``0x49``) needs a code change.
+
+Technical Details
+-----------------
+
+- **Interface**: I2C (address 0x29)
+- **Supply Voltage**: 2.7V to 3.6V (3.3V recommended)
+- **Channels**: broadband plus infrared, combined into lux
+- **Report Rate**: about every 250 ms after an initial settling period

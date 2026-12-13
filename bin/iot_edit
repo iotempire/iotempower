@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+
+usage() {
+cat << EOF
+Syntax: iot_edit [--print] <file>...
+
+Open files with a terminal editor. The editor is \$EDITOR when set,
+otherwise the first of: fresh, micro, nano.
+
+--print, --which   Print the editor that would be used and exit.
+EOF
+}
+
+print_editor=0
+case "${1:-}" in
+    help|-h|--help)
+        usage
+        exit 0
+        ;;
+    --print|--which)
+        print_editor=1
+        shift
+        ;;
+esac
+
+if [[ $# -eq 0 && $print_editor -eq 0 ]]; then
+    usage
+    exit 0
+fi
+
+[ "$IOTEMPOWER_ACTIVE" = "yes" ] || { echo "IoTempower not active, aborting." 1>&2; exit 1; }
+
+editor="${EDITOR:-}"
+if [[ -z "$editor" ]]; then
+    for candidate in fresh micro nano; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            editor="$candidate"
+            break
+        fi
+    done
+fi
+
+if [[ -z "$editor" ]]; then
+    echo "No editor found. Set \$EDITOR or install fresh, micro, or nano." 1>&2
+    exit 1
+fi
+
+if [[ $print_editor -eq 1 ]]; then
+    echo "$editor"
+    exit 0
+fi
+
+read -ra editor_cmd <<< "$editor"
+exec "${editor_cmd[@]}" "$@"

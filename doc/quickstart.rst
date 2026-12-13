@@ -105,7 +105,7 @@ This will start:
 Keep this terminal running. You can stop the services with Ctrl+C.
 
 .. note::
-   CloudCmd (web-based file manager) has been removed from IoTempower.
+   CloudCmd (web-based file manager) is currently to be obsoleted in IoTempower.
    Use local editors (``micro``) and the ``iot menu`` command instead.
    See `Legacy / Obsoleted Tools </doc/legacy.rst>`_ for details.
 

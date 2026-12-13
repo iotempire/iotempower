@@ -11,7 +11,7 @@ bool M5StickC_Mic::init() {
     auto mic_cfg = StickCP2.Mic.config();
     
     // Set sample rate
-    mic_cfg.sample_rate = 16000; // TODO: merge with 16000 defined below into one constant
+    mic_cfg.sample_rate = IOTEMPOWER_MIC_SAMPLE_RATE;
     
     // Apply the configuration
     StickCP2.Mic.config(mic_cfg);
@@ -38,7 +38,8 @@ bool M5StickC_Mic::measure() {
     }
 
     // Use non-blocking record function to fill the buffer
-    if (StickCP2.Mic.record(audio_buffer, IOTEMPOWER_MIC_BUFFER_SIZE, 16000)) {
+    if (StickCP2.Mic.record(audio_buffer, IOTEMPOWER_MIC_BUFFER_SIZE,
+            IOTEMPOWER_MIC_SAMPLE_RATE)) {
         // Buffer was successfully filled
         // Copy audio data to the big buffer in the subdevice - TODO could be optimized when copying directly to pointer
         big_buffer_from(0, (const uint8_t*)audio_buffer);  // subdevice_index=0, buffer_size=-1 (use full size)

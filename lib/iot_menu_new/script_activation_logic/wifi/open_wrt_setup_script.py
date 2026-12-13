@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 
 def router_deploy(path: Path, ssid, password, retry, ip, gateway):
-    script = Path(__file__).parent.parent.parent.parent / "bin/wifi_setup_systemconf"
+    script = Path(__file__).parent.parent.parent.parent / "bin/wifi_setup_openwrt"
 
     # All inputs in order
     inputs = ["yes", ssid, password, retry, "yes", gateway, ip]

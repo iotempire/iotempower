@@ -28,7 +28,9 @@ Here is *more documentation*:
 
 - `IoTempower YouTube Playlist <https://www.youtube.com/playlist?list=PLlppUpfgGsvkfAGJ38_mzQc1-_Z7bNOgq>`_
 
-Here are links to local *Node-RED*:
+Here are links to the local *IoTempower menu* and *Node-RED*:
+
+- `IoTempower menu (browser) </menu/>`_
 
 - `Node-RED </nodered/>`_
 

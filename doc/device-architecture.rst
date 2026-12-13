@@ -482,7 +482,7 @@ To create a new device type:
 
 4. **Register in devices.ini**
    
-   Add entry to ``lib/node_types/esp/src/devices.ini``:
+   Add entry to ``lib/node_types/esp/devices.ini``:
    
    .. code-block:: ini
    
@@ -497,7 +497,7 @@ To create a new device type:
    
    .. code-block:: cpp
    
-      mydevice("sensor1", D1);
+      mydevice(sensor1, D1);
 
 
 Summary

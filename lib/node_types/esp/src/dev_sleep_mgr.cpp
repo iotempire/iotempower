@@ -1,11 +1,13 @@
 // dev_sleep_mgr.cpp
-// Implementation of sleep management device
+// Implementation of the sleep management device
 
 #include "dev_sleep_mgr.h"
 #include "device-manager.h"
+#include "filter.h"
 
-// Include platform-specific power management
-#ifdef ESP8266
+#if IOTEMPOWER_M5_POWER
+    #include <esp_sleep.h>
+#elif defined(ESP8266)
     extern "C" {
         #include "user_interface.h"
     }
@@ -13,103 +15,150 @@
     #include <esp_sleep.h>
 #endif
 
-SleepManager::SleepManager(const char* name) : Device(name, 1000000) { // Poll every 1 second for status updates
-    // Add main status subdevice (publishes power state)
-    add_subdevice(new Subdevice());
-    
-    // Add command subdevice that subscribes to power commands
+#if IOTEMPOWER_M5_POWER
+SleepManager::SleepManager(const char* name) : Device(name, 250000) { // battery sampling
+#else
+SleepManager::SleepManager(const char* name) : Device(name, 1000000) { // status only
+#endif
+    add_subdevice(new Subdevice()); // 0: sleep state and countdown
+
+#if IOTEMPOWER_M5_POWER
+    add_subdevice(new Subdevice(F("battery"))); // 1: battery level in percent
+#endif
+
+    // Command subdevice: index 2 on M5 boards, 1 elsewhere.
     add_subdevice(new Subdevice(str_set, true))->with_receive_cb(
         [&] (const Ustring& payload) {
             ulog(F("Sleep command received: %s"), payload.as_cstr());
-            
-            unsigned long duration_ms = 0; // 0 = indefinite by default
-            unsigned long delay_ms = 0;    // 0 = immediate by default
-            
-            // Parse the sleep command with all its variations
-            if (parse_sleep_command(payload, duration_ms, delay_ms)) {
-                if (delay_ms == 0) {
-                    // Immediate sleep
-                    if (duration_ms == 0) {
-                        ulog(F("Sleep: Entering indefinite deep sleep"));
-                    } else {
-                        ulog(F("Sleep: Entering timed deep sleep for %lu ms"), duration_ms);
+
+            unsigned long duration_ms = 0;
+            unsigned long delay_ms = 0;
+            bool shutdown = false;
+
+            if (parse_sleep_command(payload, duration_ms, delay_ms, shutdown)) {
+                if (shutdown) {
+                    if (delay_ms == 0) {
+                        return this->shutdown();
                     }
-                    return sleep(duration_ms);
-                } else {
-                    // Scheduled sleep
-                    if (duration_ms == 0) {
-                        ulog(F("Sleep: Scheduling indefinite deep sleep in %lu ms"), delay_ms);
-                    } else {
-                        ulog(F("Sleep: Scheduling timed deep sleep for %lu ms in %lu ms"), duration_ms, delay_ms);
-                    }
-                    return sleep_in(delay_ms, duration_ms);
+                    return shutdown_in(delay_ms);
                 }
+                if (delay_ms == 0) {
+                    return sleep(duration_ms);
+                }
+                return sleep_in(delay_ms, duration_ms);
             }
-            
-            // Invalid command
-            ulog(F("Sleep: Invalid command '%s'. Use 'sleep [<duration>] [later <delay>]'"), payload.as_cstr());
+
+            ulog(F("Sleep: Invalid command '%s'. Use 'sleep [<duration>] [later <delay>]' or 'shutdown [later <delay>]'"), payload.as_cstr());
             value().from(F("invalid_command"));
             return false;
         }
     );
-    
-    // Initialize with ready state
+
+#ifdef ENV_M5STICKS3
+    add_subdevice(new Subdevice(F("battery/charging"))); // 3: on/off
+    add_subdevice(new Subdevice(F("battery/usb")));      // 4: on/off
+#endif
+
+#if IOTEMPOWER_M5_POWER
+    _battery_median = new Filter_Moving_Median(_battery_raw, BATTERY_MEDIAN_SAMPLES);
+#endif
+
     value().from(F("ready"));
 }
 
 void SleepManager::start() {
     #ifdef mqtt_discovery_prefix
-        // Create Home Assistant discovery info
         // Register as a switch that can be used to trigger sleep
-        create_discovery_info(F("switch"), 
+        create_discovery_info(F("switch"),
             true,   // command_topic (has set)
             NULL,   // no specific on command
-            NULL,   // no specific off command  
+            NULL,   // no specific off command
             true,   // state_topic (publishes status)
             "ready", // on_state
             "off");  // off_state
     #endif
-    
+
     _started = true;
-    
-    // Report that device is ready
     value().from(F("ready"));
     ulog(F("Sleep management device started"));
 }
 
+#if IOTEMPOWER_M5_POWER
+void SleepManager::update_battery_status() {
+    unsigned long now = millis();
+
+    int level = StickCP2.Power.getBatteryLevel();
+    bool battery_ready = false;
+    if(level >= 0 && level <= 100 && _battery_median) {
+        _battery_raw.from(level);
+        battery_ready = _battery_median->call(*this);
+    }
+
+#ifdef ENV_M5STICKS3
+    // The charge status toggles while charging; remember when it was last seen.
+    if(StickCP2.Power.isCharging()) {
+        _last_charging_seen = now;
+        _charging_seen_once = true;
+    }
+#endif
+
+    // Report once per second.
+    if(_last_battery_report != 0 && now - _last_battery_report < 1000) return;
+    _last_battery_report = now;
+
+    if(battery_ready) {
+        int median = (int)(_battery_raw.as_float());
+        value(1).from(median/2*2); // 2% steps to reduce traffic
+    }
+
+#ifdef ENV_M5STICKS3
+    bool charging = _charging_seen_once && (now - _last_charging_seen < CHARGING_HOLD_MS);
+    value(3).from(charging ? str_on : str_off);
+    // USB power: VBUS voltage is stable, unlike the charge status.
+    bool usb = StickCP2.Power.getVBUSVoltage() > USB_POWER_MIN_MV;
+    value(4).from(usb ? str_on : str_off);
+#endif
+}
+#endif
+
 bool SleepManager::measure() {
-    // Update status to show countdown if sleep is pending
+#if IOTEMPOWER_M5_POWER
+    // StickCP2.update() seems to wreak havoc on the wakeup process.
+    update_battery_status();
+#endif
+
+    // Update status to show countdown if sleep is pending.
     if (_sleep_pending) {
         unsigned long current_time = millis();
         unsigned long elapsed = current_time - _sleep_scheduled_time;
-        
+
         if (elapsed < _sleep_delay_ms) {
-            // Still counting down
-            unsigned long remaining = _sleep_delay_ms - elapsed;
             value().copy(get_sleep_status());
         } else {
-            // Time to sleep - this shouldn't happen as do_later should handle it
-            // But include as failsafe
+            // Failsafe: do_later normally handles this.
             _sleep_pending = false;
-            enter_deep_sleep(_sleep_duration_ms);
+            if (_shutdown_pending) {
+                _shutdown_pending = false;
+                enter_shutdown();
+            } else {
+                enter_deep_sleep(_sleep_duration_ms);
+            }
         }
     } else {
-        // Update status normally
         value().copy(get_sleep_status());
     }
     return true;
 }
 
 bool SleepManager::sleep(unsigned long duration_ms) {
-    // Validate minimum sleep duration (except for indefinite sleep)
+    // Validate minimum sleep duration (except for indefinite sleep).
     if (duration_ms > 0 && duration_ms < MIN_SLEEP_DURATION_MS) {
-        ulog(F("Sleep: Sleep duration %lu ms too short, minimum is %lu ms"), 
+        ulog(F("Sleep: Sleep duration %lu ms too short, minimum is %lu ms"),
              duration_ms, MIN_SLEEP_DURATION_MS);
         value().from(F("error_duration_too_short"));
         return false;
     }
-    
-    // Set status to indicate immediate sleep
+
     if (duration_ms == 0) {
         value().from(F("powering_off"));
     } else {
@@ -118,98 +167,149 @@ bool SleepManager::sleep(unsigned long duration_ms) {
         status.add(F("ms"));
         value().copy(status);
     }
-    
-    // Give a brief moment for status to be published
+
+    // Give a brief moment for status to be published.
     do_later(100, [this, duration_ms]() {
         enter_deep_sleep(duration_ms);
     });
-    
+
     return true;
 }
 
 bool SleepManager::sleep_in(unsigned long delay_ms, unsigned long duration_ms) {
-    // Validate minimum sleep duration (except for indefinite sleep)
+    // Validate minimum sleep duration (except for indefinite sleep).
     if (duration_ms > 0 && duration_ms < MIN_SLEEP_DURATION_MS) {
-        ulog(F("Sleep: Sleep duration %lu ms too short, minimum is %lu ms"), 
+        ulog(F("Sleep: Sleep duration %lu ms too short, minimum is %lu ms"),
              duration_ms, MIN_SLEEP_DURATION_MS);
         return false;
     }
-    
-    // Set up pending sleep state
+
     _sleep_pending = true;
+    _shutdown_pending = false;
     _sleep_duration_ms = duration_ms;
     _sleep_delay_ms = delay_ms;
     _sleep_scheduled_time = millis();
-    
-    // Schedule the actual sleep
+
     do_later(delay_ms, [this, duration_ms]() {
         _sleep_pending = false;
         enter_deep_sleep(duration_ms);
     });
-    
+
     ulog(F("Sleep: Sleep scheduled in %lu ms for %lu ms"), delay_ms, duration_ms);
     return true;
 }
 
+bool SleepManager::shutdown() {
+#if IOTEMPOWER_M5_POWER
+    value().from(F("shutting_down"));
+    delay(100); // Allow status to be published.
+    enter_shutdown();
+    return true;
+#else
+    ulog(F("Sleep: shutdown is only supported on M5 boards"));
+    value().from(F("shutdown_unsupported"));
+    return false;
+#endif
+}
+
+bool SleepManager::shutdown_in(unsigned long delay_ms) {
+#if IOTEMPOWER_M5_POWER
+    _sleep_pending = true;
+    _shutdown_pending = true;
+    _sleep_duration_ms = 0; // Not used for shutdown.
+    _sleep_delay_ms = delay_ms;
+    _sleep_scheduled_time = millis();
+
+    do_later(delay_ms, [this]() {
+        _sleep_pending = false;
+        _shutdown_pending = false;
+        enter_shutdown();
+    });
+
+    ulog(F("Sleep: Shutdown scheduled in %lu ms"), delay_ms);
+    return true;
+#else
+    ulog(F("Sleep: shutdown is only supported on M5 boards"));
+    value().from(F("shutdown_unsupported"));
+    return false;
+#endif
+}
+
 void SleepManager::enter_deep_sleep(unsigned long duration_ms) {
     if (duration_ms == 0) {
-        ulog(F("Sleep: Entering indefinite deep sleep"));
-        
-        // Platform-specific indefinite deep sleep
-        #ifdef ESP8266
-            ulog(F("Sleep: ESP8266 entering indefinite deep sleep"));
-            ESP.deepSleep(0); // 0 = indefinite sleep
-        #elif defined(ESP32)
-            ulog(F("Sleep: ESP32 entering indefinite deep sleep"));
-            // ESP32 doesn't support indefinite sleep, use maximum value (~136 years)
-            esp_sleep_enable_timer_wakeup(0x7FFFFFFFFFFFFFFFLL);
-            esp_deep_sleep_start();
-        #else
-            ulog(F("Sleep: Indefinite deep sleep not supported on this platform"));
-            while(true) {
-                delay(1000); // Fallback infinite loop
-            }
-        #endif
+        ulog(F("Sleep: entering indefinite deep sleep"));
+
+#if IOTEMPOWER_M5_POWER
+        // M5 power management; the ESP32 has no true indefinite sleep.
+        esp_sleep_enable_timer_wakeup(0x7FFFFFFFFFFFFFFFLL);
+        StickCP2.Power.deepSleep();
+#elif defined(ESP8266)
+        ESP.deepSleep(0); // 0 = indefinite sleep
+#elif defined(ESP32)
+        esp_sleep_enable_timer_wakeup(0x7FFFFFFFFFFFFFFFLL);
+        esp_deep_sleep_start();
+#else
+        while(true) delay(1000);
+#endif
     } else {
-        ulog(F("Sleep: Entering deep sleep for %lu ms"), duration_ms);
-        
-        // Platform-specific timed deep sleep
-        #ifdef ESP8266
-            ulog(F("Sleep: ESP8266 entering deep sleep"));
-            ESP.deepSleep(duration_ms * 1000); // deepSleep expects microseconds
-        #elif defined(ESP32)
-            ulog(F("Sleep: ESP32 entering deep sleep"));
-            esp_sleep_enable_timer_wakeup(duration_ms * 1000); // expects microseconds
-            esp_deep_sleep_start();
-        #else
-            ulog(F("Sleep: Deep sleep not supported on this platform"));
-            delay(duration_ms); // Fallback for unsupported platforms
-        #endif
+        ulog(F("Sleep: entering deep sleep for %lu ms"), duration_ms);
+
+#if IOTEMPOWER_M5_POWER
+    #ifdef ENV_M5STICKS3
+        // The StickS3 has no RTC chip, so Power.timerSleep() would power the
+        // board off with no wake source. Use the ESP32-S3 timer deep sleep;
+        // M5PM1 stays powered and the ESP wakes itself.
+        esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
+        esp_deep_sleep_start();
+    #else
+        esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
+        StickCP2.Power.timerSleep(duration_ms / 1000);     // seconds
+    #endif
+#elif defined(ESP8266)
+        ESP.deepSleep(duration_ms * 1000); // microseconds
+#elif defined(ESP32)
+        esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
+        esp_deep_sleep_start();
+#else
+        delay(duration_ms);
+#endif
     }
 }
 
-bool SleepManager::parse_sleep_command(const Ustring& payload, unsigned long& duration_ms, unsigned long& delay_ms) {
-    Ustring command(payload); // Make a copy to manipulate
+void SleepManager::enter_shutdown() {
+#if IOTEMPOWER_M5_POWER
+    ulog(F("Sleep: shutting down"));
+    delay(100); // Allow the log to flush.
+    StickCP2.Power.powerOff();
+#else
+    ulog(F("Sleep: shutdown is only supported on M5 boards"));
+    value().from(F("shutdown_unsupported"));
+#endif
+}
 
-    // Check if command starts with "sleep" (IoTempower handles case automatically)
-    if (!command.starts_with(F("sleep"))) {
+bool SleepManager::parse_sleep_command(const Ustring& payload, unsigned long& duration_ms,
+        unsigned long& delay_ms, bool& shutdown) {
+    Ustring command(payload);
+
+    shutdown = false;
+    if (command.starts_with(F("shutdown"))) {
+        shutdown = true;
+    }
+    if (!shutdown && !command.starts_with(F("sleep"))) {
         return false;
     }
-    
-    // Strip the "sleep" command to get parameters
-    command.strip_param(); // This removes "sleep" and the following space
 
-    // Initialize defaults
+    command.strip_param(); // Remove the command and the following space.
+
     duration_ms = 0; // 0 = indefinite
     delay_ms = 0;    // 0 = immediate
-    
-    // If no parameters, indefinite sleep immediately
+
     if (command.empty()) {
         return true;
     }
 
     // Format: "sleep [<duration>] later <delay>"
-    if (!command.starts_with(F("later"))) { // do we have a duration?
+    if (!command.starts_with(F("later"))) {
         if(command.starts_with(F("now"))) {
             duration_ms = 0; // indefinite
         } else {
@@ -217,41 +317,43 @@ bool SleepManager::parse_sleep_command(const Ustring& payload, unsigned long& du
             if (duration_long >= 0) {
                 duration_ms = (unsigned long)duration_long;
             } else {
-                return false; // Invalid duration
+                return false;
             }
         }
-        command.strip_param(); // Remove duration part
+        command.strip_param();
     }
 
-    if (command.starts_with(F("later"))) { // is there a later part?
-        command.strip_param(); // Remove "later"
+    if (command.starts_with(F("later"))) {
+        command.strip_param();
         if (command.empty()) {
-            return false; // "later" without valid delay
-        }        
+            return false;
+        }
         long delay_long = command.as_int();
         if (delay_long >= 0) {
             delay_ms = (unsigned long)delay_long;
             return true;
-        } else {
-            return false; // Invalid delay
         }
+        return false;
     }
-    
-    return true; // Valid command without "later"
+
+    return true;
 }
 
 Ustring SleepManager::get_sleep_status() {
     if (_sleep_pending) {
         unsigned long current_time = millis();
         unsigned long elapsed = current_time - _sleep_scheduled_time;
-        
+
         if (elapsed < _sleep_delay_ms) {
-            // Show countdown
             unsigned long remaining_delay = _sleep_delay_ms - elapsed;
             unsigned long remaining_seconds = (remaining_delay + 999) / 1000; // Round up
-            
+
             Ustring status;
-            if (_sleep_duration_ms == 0) {
+            if (_shutdown_pending) {
+                status.from(F("shutting_down_in_"));
+                status.add(remaining_seconds);
+                status.add(F("s"));
+            } else if (_sleep_duration_ms == 0) {
                 status.from(F("powering_off_in_"));
                 status.add(remaining_seconds);
                 status.add(F("s"));

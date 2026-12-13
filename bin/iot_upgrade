@@ -18,7 +18,33 @@ cd "$IOTEMPOWER_ROOT"
 echo "Upgrading iotempower."
 
 echo "Getting changes from git."
+old_head=$(git rev-parse HEAD 2>/dev/null)
 git pull
+new_head=$(git rev-parse HEAD 2>/dev/null)
+
+# Refresh installed packages when dependency sources changed in the pull.
+if [[ -n "$old_head" && -n "$new_head" && "$old_head" != "$new_head" ]]; then
+    changed=$(git diff --name-only "$old_head" "$new_head")
+    pip_bin="$IOTEMPOWER_LOCAL/vp/bin/pip"
+    [[ -x "$pip_bin" ]] || pip_bin="pip"
+    if echo "$changed" | grep -q 'lib/iot_installs/requirements'; then
+        echo "Python requirements changed; updating packages."
+        "$pip_bin" install --upgrade --no-cache-dir -r "$IOTEMPOWER_ROOT/lib/iot_installs/requirements.txt"
+        "$pip_bin" install --upgrade --no-cache-dir -r "$IOTEMPOWER_ROOT/lib/iot_installs/requirements-ssh.txt"
+        if echo "$changed" | grep -q 'lib/iot_installs/requirements-comp-env.txt'; then
+            "$pip_bin" install --upgrade --no-cache-dir -r "$IOTEMPOWER_ROOT/lib/iot_installs/requirements-comp-env.txt"
+        fi
+    fi
+    if echo "$changed" | grep -q 'lib/iot_menu_new/requirements.txt'; then
+        "$pip_bin" install --upgrade --no-cache-dir -r "$IOTEMPOWER_ROOT/lib/iot_menu_new/requirements.txt"
+    fi
+    if echo "$changed" | grep -qE 'lib/node_types/esp/(platformio\.ini|platformio-libs\.ini)|devices\.ini$'; then
+        echo "PlatformIO configuration changed; clearing the library cache."
+        if [[ -n "$IOTEMPOWER_COMPILE_CACHE" && -d "$IOTEMPOWER_COMPILE_CACHE/libs" ]]; then
+            rm -rf "$IOTEMPOWER_COMPILE_CACHE/libs"
+        fi
+    fi
+fi
 
 # no submodules at the moment
 #git submodule update --remote --recursive --init

@@ -50,7 +50,7 @@ Installation step by step:
   the security exception for the locally generated security certificate. You
   should now see the IoTempower homepage with links to Node-RED
   and the local documentation.
-  (The CloudCmd file manager previously shown here has been removed;
+  (The CloudCmd file manager previously shown here is currently to be obsoleted;
   see `Legacy / Obsoleted Tools </doc/legacy.rst>`_ for details.)
 
 - On the raspberry pi IoTempower installation, you can use SSH to access
