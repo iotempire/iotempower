@@ -5,6 +5,21 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-012: One sleep manager driver with board-guarded power code
+---------------------------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: The generic and M5 sleep manager drivers were full copies. The M5
+copy also hand-rolled a 20-sample median and a report throttle.
+Decision: Keep one driver in ``lib/node_types/esp/src``. Guard M5 battery,
+charging, USB, and shutdown with ``IOTEMPOWER_M5_POWER`` and
+``ENV_M5STICKS3``. Use ``Filter_Moving_Median`` for the battery level
+instead of a local sample buffer.
+Consequences: One sleep path for every ESP board. The M5 code compiles only
+for m5stickc_plus2 and m5sticks3. Battery smoothing uses the same filter as
+other devices.
+Related: ADR-002, ``doc/node_help/sleep_mgr.rst``.
+
 ADR-011: Rename the tone command to melody
 ------------------------------------------
 Status: accepted

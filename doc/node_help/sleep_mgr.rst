@@ -90,6 +90,12 @@ Commands
    * - ``sleep <duration> later <delay>``
      - Scheduled timed deep sleep
      - ``sleep 60000 later 5000``
+   * - ``shutdown``
+     - Power off immediately (M5 boards only)
+     - ``shutdown``
+   * - ``shutdown later <ms>``
+     - Scheduled power off (M5 boards only)
+     - ``shutdown later 5000``
 
 Status Values
 ~~~~~~~~~~~~~
@@ -109,6 +115,8 @@ Status Values
      - About to enter timed sleep
    * - ``powering_off``
      - About to enter indefinite sleep
+   * - ``shutting_down_in_<s>s``
+     - Countdown to scheduled shutdown (M5 boards only)
    * - ``invalid_command``
      - Last command was invalid
    * - ``error_duration_too_short``
@@ -188,6 +196,10 @@ Here are all the supported command variations:
      - Sleep indefinitely in 5 seconds
    * - ``sleep 30000 later 5000``
      - Sleep for 30 seconds, starting in 5 seconds
+   * - ``shutdown``
+     - Power off immediately (M5 boards only)
+   * - ``shutdown later 5000``
+     - Power off in 5 seconds (M5 boards only)
 
 Integration with Other Devices
 ------------------------------
@@ -306,6 +318,8 @@ The sleep management device provides these methods for programmatic control:
 
 - ``sleep(duration_ms)`` - Sleep immediately (0 = indefinite)
 - ``sleep_in(delay_ms, duration_ms)`` - Schedule sleep after delay
+- ``shutdown()`` - Power off immediately (M5 boards only)
+- ``shutdown_in(delay_ms)`` - Schedule power off (M5 boards only)
 - ``get_sleep_status()`` - Get current sleep state
 
 Programming Examples
@@ -322,11 +336,14 @@ The automatic sleep manager instance is immediately available for use:
         // Schedule sleep in 30 seconds for 10 minutes
         IN(sleep_mgr).sleep_in(30000, 10 * 60 * 1000);
         
-        // Power off immediately (indefinite sleep)
+        // Enter indefinite deep sleep
         IN(sleep_mgr).sleep(0);
-        
-        // Schedule power off in 1 minute
+
+        // Enter indefinite deep sleep in 1 minute
         IN(sleep_mgr).sleep_in(60000, 0);
+
+        // Power off the M5 board (no wake)
+        IN(sleep_mgr).shutdown();
     }
 
 **Simple Sleep Example** (no setup.cpp code needed):

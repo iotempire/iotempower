@@ -39,19 +39,6 @@ skipped; the rest of the open bug reports are below.
       Add a recording/streaming API (or extend `m5stickc_mic`), then rewrite
       the example on top of it.
       File: `examples/m5sticks3/microphone-level/setup.cpp`.
-- [ ] **Use the built-in filters in `sleep_mgr`.** The M5 copy keeps a
-      20-sample ring buffer, an insertion-sort median, and a 1 Hz report
-      throttle. This duplicates `filter_moving_median`,
-      `filter_jmc_interval_median`, and `filter_limit_time`.
-      Move the smoothing into the filter chain; keep only the board read.
-      Files: `lib/node_types/m5stickc_plus2/src/dev_sleep_mgr.h` and `.cpp`.
-      See ADR-002.
-- [ ] **Consolidate the two `dev_sleep_mgr` copies.** The generic driver is
-      in `lib/node_types/esp/src`; the M5 version in
-      `lib/node_types/m5stickc_plus2/src` adds battery, charging, and USB
-      reporting. Keep one driver and put the board differences behind
-      `#ifdef` or a small subclass. This is functional duplication and the
-      two copies already disagree on the status topic.
 - [ ] **Verify the M5StickS3 speaker and microphone share the audio codec
       cleanly.** The example calls `M5.Speaker.end()` before recording and
       `M5.Speaker.setVolume()` in `start()`. Document the required order in
@@ -93,3 +80,7 @@ skipped; the rest of the open bug reports are below.
       `iotempower_dev_<name>`, so method chaining still works.
 - [x] Renamed the `tone` command to `melody` (#242); `rtttl` is the alias.
       Removed the `BEEP` workaround from the M5StickS3 example.
+- [x] Consolidated the sleep manager into one driver. M5 battery, charging,
+      USB, and shutdown are guarded by `IOTEMPOWER_M5_POWER`.
+- [x] Replaced the hand-rolled battery ring buffer and median with
+      `Filter_Moving_Median`; the 1 Hz report throttle remains.

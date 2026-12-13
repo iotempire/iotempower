@@ -136,8 +136,9 @@ The filter chain runs before a value is accepted. Reuse it:
 - `filter_limit_time(ms)` (rate limit)
 - `filter_restrict(min, max)`, `filter_binarize(...)`, `filter_interval_map(...)`
 
-See `doc/node_help/filter.rst`. A driver that hand-rolls a ring buffer and a
-median is duplicating functionality and must be migrated.
+See `doc/node_help/filter.rst`. The sleep manager uses
+`Filter_Moving_Median` for its battery level. A driver that hand-rolls a ring
+buffer and a median is duplicating functionality and must be migrated.
 
 ## Build, test, deploy
 
@@ -230,6 +231,6 @@ packages.
 - The M5 drivers are inherited. `m5sticks3` maps `StickCP2` to `M5` and uses
   M5Unified; the display, IMU, microphone, and sleep manager come from
   `m5stickc_plus2`.
-- `sleep_mgr` is auto-included on all ESP boards. The generic copy is in
-  `lib/node_types/esp/src`; the M5 copy adds battery reporting. The two
-  copies should be consolidated (see `TODO.md`).
+- `sleep_mgr` is auto-included on all ESP boards. One driver lives in
+  `lib/node_types/esp/src`; M5 battery and shutdown code is guarded by
+  `IOTEMPOWER_M5_POWER`.
