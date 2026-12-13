@@ -5,6 +5,26 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-015: One entry point for the terminal menus
+----------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: Menu code was scattered: the Node.js ``bin/user_menu.js`` behind
+``iot menu``, a newer Textual menu in ``lib/iot_menu_new``, a Textual AP
+configurator in ``lib/ap_configurator``, a ``textual-serve`` wrapper in
+``bin/iot_server``, an old ``prompt_toolkit`` menu, and interactive
+WiFi/setup prompts in ``bin/``.
+Decision: Make ``iot menu`` the single entry point. It starts the Textual menu
+when available and falls back to the classic Node.js menu. Subcommands reach
+the classic menu (``classic``), the AP configurator (``ap``), and the web
+server (``server``). The Textual menu carries a "Classic (Node.js) menu"
+button so the old menu stays reachable while flows are ported.
+Consequences: ``iot menu`` looks different for users with ``textual``
+installed; ``IOTEMPOWER_MENU=classic`` and ``iot menu classic`` keep the old
+behavior. Flows still need porting before the Node.js and ``prompt_toolkit``
+menus can be removed.
+Related: ``doc/menus.rst``, TODO menu consolidation.
+
 ADR-014: M5StickS3 timed sleep uses the ESP32 timer, not Power.timerSleep
 ------------------------------------------------------------------------
 Status: accepted

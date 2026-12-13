@@ -22,7 +22,7 @@ Core Environment and Help
    * - ``iot exec <command>`` (or ``iot x``)
      - Execute a command inside the IoTempower environment, e.g. ``iot exec deploy``.
    * - ``iot menu`` / ``umenu``
-     - Open the text-based menu interface with common workflows (``u*`` variants are in-environment shortcuts).
+     - Open the terminal menu. Starts the Textual menu and exposes ``classic`` (Node.js), ``ap``, and ``server`` subcommands; see `Menus <menus.rst>`_.
    * - ``iot help [cmd]`` / ``uhelp [cmd]``
      - Show command help and manual pages (``u*`` variants are in-environment shortcuts).
    * - ``iot env [ignore_system|ignore_node]``

@@ -27,6 +27,8 @@ Table of Contents
 
 - `Tool Support </doc/tool-support.rst>`_
 
+- `Menus and Terminal UIs </doc/menus.rst>`_
+
 - `Installation </doc/installation.rst>`_
 
 - `Quickstart </doc/quickstart.rst>`_

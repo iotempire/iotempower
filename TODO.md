@@ -62,6 +62,16 @@ skipped; the rest of the open bug reports are below.
       `installation-raspberry-pi.rst`, `projects_help/recap_IoT_Forest.rst`,
       `node_help/setup.cpp.rst`). Remove the proxy and the stale mentions, or
       restore the feature.
+- [ ] **Finish the Textual menu migration.** `iot menu` now starts the Textual
+      menu with a classic fallback. Port the remaining Node.js-only flows and
+      the `bin/wifi_setup_*` / `bin/wifi_openwrt_*` prompts into Textual
+      screens, then retire `bin/user_menu.js` and `bin/user_menu-python.py`.
+- [ ] **Install `textual-serve` in the environment.** `lib/iot_menu_new/requirements.txt`
+      lists `textual-serve`, but the current venv lacks it, so `iot menu server`
+      (`bin/iot_server`) fails. Install it from `iot_install`.
+- [ ] **Remove the duplicate Textual prototype.** `lib/iot_menu_new/iot_menu_main.py`
+      duplicates menus and screens that already exist under `menus/` and
+      `screens/`.
 
 ## Testing
 

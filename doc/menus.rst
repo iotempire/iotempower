@@ -1,0 +1,75 @@
+Menus and Terminal UIs
+======================
+
+IoTempower has several terminal menus. ``iot menu`` is the single entry point
+(the roof): it starts the Textual menu when available and keeps the older
+menus reachable until their flows are ported.
+
+.. code-block:: bash
+
+   iot menu              # Textual menu, falls back to the classic menu
+   iot menu textual      # Textual menu from lib/iot_menu_new
+   iot menu classic      # Original Node.js menu from bin/user_menu.js
+   iot menu ap           # Standalone AP configurator
+   iot menu server       # Serve the Textual menu over HTTP (iot_server)
+   iot menu list         # List the menus and their state
+
+Set ``IOTEMPOWER_MENU=classic`` to force the classic menu when no subcommand is
+given.
+
+Menus
+-----
+
+.. list-table::
+   :widths: 20 32 48
+   :header-rows: 1
+
+   * - Entry
+     - Location
+     - State
+   * - Textual menu
+     - ``lib/iot_menu_new`` (``iot menu textual``)
+     - Future default. Deploy, adopt, WiFi/OpenWRT setup, MQTT, web starter,
+       AP configurator, and more.
+   * - Classic menu
+     - ``bin/user_menu.js`` (``iot menu classic``)
+     - Original Node.js TUI. Reachable from the Textual menu and the
+       subcommand; to be retired once all flows are ported.
+   * - AP configurator
+     - ``lib/ap_configurator`` (``iot menu ap``)
+     - Textual AP/WiFi configurator; also embedded in the Textual menu.
+   * - Web menu
+     - ``bin/iot_server`` (``iot menu server``)
+     - Serves the Textual menu in a browser via ``textual-serve``.
+   * - Legacy Python menu
+     - ``bin/user_menu-python.py``
+     - Old ``prompt_toolkit`` menu; deprecated and not started by ``iot menu``.
+   * - Setup prompts
+     - ``bin/wifi_setup_*``, ``bin/wifi_openwrt_*``, ``bin/setup_*conf``
+     - Interactive shell prompts used by the menus; being folded into Textual
+       screens.
+
+The Textual menu
+----------------
+
+Start it with ``iot menu textual`` (or plain ``iot menu``). It provides:
+
+- Deploy and adopt screens, with streamed output.
+- WiFi system credentials and OpenWRT router setup.
+- System and node folder creation, pre-flash, initialize serial, and upgrade.
+- MQTT listen and publish consoles.
+- The web starter log viewer.
+- The AP configurator, embedded.
+- A "Classic (Node.js) menu" button, so the old menu stays reachable.
+
+Run it directly during development with the repository virtual environment:
+
+.. code-block:: bash
+
+   cd "$IOTEMPOWER_ROOT/lib/iot_menu_new"
+   "$IOTEMPOWER_LOCAL/vp/bin/python" app.py
+
+Dependencies are listed in ``lib/iot_menu_new/requirements.txt``: ``textual``
+for the TUI and ``textual-serve`` for the web server.
+
+See `tool-support.rst <tool-support.rst>`_ for the full command list.

@@ -12,4 +12,5 @@ class BasicMenu(VerticalScroll):
         yield Button("MQTT", id="mqtt_menu")
         yield Button("Web starter",id="web_starter")
         yield Button("AP Configurator", id="ap_configurator")
+        yield Button("Classic (Node.js) menu", id="classic")
         yield Button("Exit", id="exit")

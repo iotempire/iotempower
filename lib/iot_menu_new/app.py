@@ -281,6 +281,12 @@ class IotMenu(App[None]):
         self.pop_screen()
         self.pop_screen()
 
+    @on(Button.Pressed, "#classic")
+    def open_classic_menu(self) -> None:
+        # Delegate to the original Node.js menu; suspend the Textual UI while it runs.
+        with self.suspend():
+            os.system("iot_menu classic")
+
     @on(Button.Pressed, "#exit")
     async def exit_the_app(self) -> None:
         # Rakendusest väljumisel peatame backend'i
