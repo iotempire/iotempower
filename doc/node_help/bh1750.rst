@@ -1,0 +1,54 @@
+bh1750
+======
+
+..  code-block:: cpp
+
+    bh1750(name);
+
+Create a new BH1750 ambient light sensor.
+
+The BH1750 is an I2C lux meter. It reports the light level in lux as an
+integer about once per second.
+
+Parameters
+----------
+
+- ``name``: the name it can be addressed via MQTT in the network. Inside the code
+  it can be addressed via IN(name).
+
+- ``filter_function``: specify a preprocessor for measured values
+  (see `filter <filter.rst>`_).
+
+The driver uses the fixed I2C address ``0x23`` (the ADDR pin pulled low).
+
+Example
+-------
+
+..  code-block:: cpp
+
+    bh1750(lux1);
+
+    bh1750(lux2)
+        .filter_average(10);
+
+Wiring
+------
+
+The BH1750 is an I2C device that operates at 3.3V:
+
+- **VCC**: Connect to 3.3V
+- **GND**: Connect to ground
+- **SDA**: Connect to the SDA pin of your microcontroller
+- **SCL**: Connect to the SCL pin of your microcontroller
+
+The driver uses I2C address ``0x23``. A module with ADDR tied high (address
+``0x5C``) is not supported without a code change.
+
+Technical Details
+-----------------
+
+- **Measurement Range**: 1 to 65535 lux
+- **Interface**: I2C (address 0x23)
+- **Supply Voltage**: 2.4V to 3.6V (3.3V recommended)
+- **Resolution**: about 1 lux
+- **Report Rate**: about once per second

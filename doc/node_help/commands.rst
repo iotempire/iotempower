@@ -10,6 +10,7 @@ Alphabetic list
 - `analog <analog.rst>`_ 
 - `animator <animator.rst>`_
 - `barometer <barometer.rst>`_
+- `bh1750 <bh1750.rst>`_
 - `bm085 <bm085.rst>`_
 - `bm180 <bm180.rst>`_
 - `bm280 <bm280.rst>`_
@@ -25,6 +26,7 @@ Alphabetic list
 - `edge_counter <edge_counter.rst>`_
 - `ens16x <ens16x.rst>`_
 - `filter <filter.rst>`_
+- `gesture_apds9960 <gesture_apds9960.rst>`_
 - `gmp343 <gmp343.rst>`_
 - `gyro6050 <gyro6050.rst>`_
 - `gyro <gyro.rst>`_
@@ -71,6 +73,7 @@ Alphabetic list
 - `soil_7in1 <soil_7in1.rst>`_
 - `temperature <temperature.rst>`_
 - `transmission <transmission.rst>`_
+- `tsl2561 <tsl2561.rst>`_
 - `ultra_sonic_distance <ultra_sonic_distance.rst>`_
 - `Time of Flight (TOF) Laser distance sensor <vl53l0x.rst>`_
 - `virtual <virtual.rst>`_
