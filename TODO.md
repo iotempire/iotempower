@@ -58,9 +58,12 @@ skipped; the rest of the open bug reports are below.
 
 ## Testing
 
-- [ ] **Run the M5StickS3 hardware check** in `doc/testing.rst` on the
-      connected board. The compile matrix passes; runtime battery, sleep, and
-      shutdown are not yet checked.
+- [x] **Run the M5StickS3 hardware check** in `doc/testing.rst` on the
+      connected board: display, IMU, buttons, speaker tones, battery, MQTT,
+      and OTA deploy pass.
+- [ ] **M5StickS3 deep sleep and shutdown.** Still needs a power-cycle test:
+      publish `sleep <ms>` and `shutdown` to `sleep_mgr/set`, confirm wake and
+      power-off.
 - [ ] **Run the GitHub Actions compilation workflow once** to confirm the new
       `m5sticks3`, `melody`, and `sleep_mgr` PR set.
 
@@ -99,3 +102,7 @@ skipped; the rest of the open bug reports are below.
       `sd_audio` to the compilation matrix.
 - [x] Added `tests/test_deploy_lock.py` to guard the #22 lock warning.
 - [x] Added `m5sticks3`, `melody`, and `sleep_mgr` to the PR CI smoke set.
+- [x] Fixed the `Filter_Moving_Median` fill phase; the M5 battery level now
+      reports a real percentage instead of `-2147483648` (ADR-013).
+- [x] Documented the M5StickS3 flash and boot button sequence in
+      `doc/deployment-process.rst`.

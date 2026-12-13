@@ -421,6 +421,21 @@ Deployment Methods:
    
       $ deploy adopt uiot-node-id-n1-m2
 
+M5StickS3 Flash and Boot
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The M5StickS3 runs the ESP32-S3 through the M5PM1 power chip and exposes the
+USB-Serial-JTAG interface, so ``deploy serial`` cannot reliably reset it into
+the new firmware. Boot it by hand:
+
+- **Single click** the power button: power on / reset. Do this after a flash.
+- **Double click**: power off.
+- **Long press until the green LED blinks**: download mode, only if the
+  automatic serial flash does not connect.
+
+A double click turns the board off, not on. After ``deploy serial``, press the
+power button once.
+
 Deployment Workflow
 ~~~~~~~~~~~~~~~~~~~
 

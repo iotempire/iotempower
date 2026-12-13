@@ -548,67 +548,38 @@ class Filter_Moving_Median : public Callback {
             }
         }
         bool call(Device &dev) {
-            bool retval = false;
-            if(samples) {
-                double v = _target.as_float();
-                double oldv;
-                samples_filled ++;
-                if(samples_filled >= _buflen) { // only active when buffer filled
-                    samples_filled = _buflen; // keep at that size
-                    // remember old value
-                    oldv = samples[samples_position];
-                    samples[samples_position] = v; // overwrite with new value
-                    // remove old value from sorted and add new one
-                    bool removed_old = false;
-                    bool inserted_new = false;
-                    for(int pos=0; pos<samples_filled-1; pos++)
-                    {
-                        if(!removed_old) {
-                            if(sorted[pos] == oldv) {
-                                removed_old = true; // from now on copy higher values to current pos;
-                            }
-                        }
-                        if(removed_old) {
-                            sorted[pos] = sorted[pos+1];
-                        }
-                        if(v <= sorted[pos]) { // needs to be inserted here
-                            double tmp = sorted[pos];
-                            sorted[pos] = v;
-                            v = tmp; // remember to insert in next round
-                            inserted_new = true;
-                            if(removed_old) {
-                                break; // found and replaced
-                            }
-                        }
-                    }
-                    if(!inserted_new) { // if it hasn't been stored already
-                        sorted[samples_filled-1] = v;
-                    }
-                    _target.from(sorted[samples_filled/2]);
-                    retval = true; // only return results when buffer filled
-                } else { // just add to buffers
-                    samples[samples_position] = v; // store new value
-                    // add sorted
-                    for(int pos=0; pos<samples_filled-1; pos++)
-                    {
-                        if(v <= sorted[pos]) { // needs to be inserted here
-                            double tmp = sorted[pos];
-                            sorted[pos] = v;
-                            v = tmp; // remember to insert in next round
-                        }
-                    }
+            if(!samples) return false; // no buffers, discard sample
+            double v = _target.as_float();
+            if(samples_filled < _buflen) {
+                // Fill phase: keep sorted[0..samples_filled] in order.
+                int pos = samples_filled;
+                while(pos > 0 && sorted[pos-1] > v) {
+                    sorted[pos] = sorted[pos-1];
+                    pos--;
                 }
-
-                // // debug, TODO: remove 
-                // for(int pos=0; pos<samples_filled-1; pos++) {
-                //     Serial.print(sorted[pos]);
-                //     Serial.print(" ");
-                // }
-                // Serial.println();
-
-                samples_position = (samples_position + 1) % _buflen; // move to next pos
-            } // else not enough space, discard
-            return retval; 
+                sorted[pos] = v;
+                samples[samples_position] = v;
+                samples_filled++;
+                samples_position = (samples_position + 1) % _buflen;
+                if(samples_filled < _buflen) return false; // wait for a full window
+                _target.from(sorted[_buflen/2]); // first complete median
+                return true;
+            }
+            // Full phase: replace the oldest sample and re-insert it.
+            double oldv = samples[samples_position];
+            samples[samples_position] = v;
+            int oldpos = 0;
+            while(oldpos < (int)_buflen && sorted[oldpos] != oldv) oldpos++;
+            for(int i = oldpos; i < (int)_buflen - 1; i++) sorted[i] = sorted[i+1];
+            int pos = (int)_buflen - 1;
+            while(pos > 0 && sorted[pos-1] > v) {
+                sorted[pos] = sorted[pos-1];
+                pos--;
+            }
+            sorted[pos] = v;
+            _target.from(sorted[_buflen/2]);
+            samples_position = (samples_position + 1) % _buflen;
+            return true;
         }
 };
 // Filter moving median macro with automatic marker expansion

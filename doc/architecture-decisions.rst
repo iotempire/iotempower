@@ -5,6 +5,24 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-013: Correct the moving median filter fill phase
+----------------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: ``Filter_Moving_Median`` kept an uninitialized ``sorted`` buffer. The
+fill phase never placed the last carried value in
+``sorted[samples_filled-1]``, and the switch to the full-window branch ran one
+sample too early, so ``samples[samples_position]`` was unread. The median became
+``NaN``; the battery level published ``-2147483648`` (``(int)NaN``) and then
+``0``.
+Decision: Rewrite ``call()`` with an explicit fill phase that inserts each
+sample into ``sorted`` and switches to replacement only once the window is
+full. Replace the oldest sample and re-insert on every later call.
+Consequences: The moving median returns valid values from the first full
+window. The M5 sleep manager reports a real battery percentage. One file,
+``lib/node_types/esp/src/filter.h``, covers every board.
+Related: ADR-012, ``doc/node_help/filter.rst``, TODO P2 M5StickS3.
+
 ADR-012: One sleep manager driver with board-guarded power code
 ---------------------------------------------------------------
 Status: accepted
