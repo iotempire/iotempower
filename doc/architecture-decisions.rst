@@ -5,6 +5,24 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-019: Node-RED state is local to the installation
+----------------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: Node-RED settings and flows lived in ``$HOME/.node-red``, shared by
+every IoTempower installation on the account. The installer also overwrote an
+existing ``settings.js`` on every run.
+Decision: Default the Node-RED user directory to
+``$IOTEMPOWER_LOCAL/node-red`` (override with ``IOTEMPOWER_NODERED_DIR``) and
+start Node-RED with ``--userDir``. Migrate user files from ``$HOME/.node-red``
+once, by copy. ``bin/nodered_config`` creates ``settings.js`` only when missing
+and appends the ``/nodered`` paths and admin login once.
+Consequences: Installation state no longer mixes in the home directory, and
+re-running ``iot_install --node-red`` is non-destructive. Existing
+``$HOME/.node-red`` is left in place. Node.js stays one version per user via
+the ``iotempower-node`` nvm alias.
+Related: ``doc/installation.rst``, ``bin/nodered_config``.
+
 ADR-018: One editor resolver, $EDITOR first
 ------------------------------------------
 Status: provisional
