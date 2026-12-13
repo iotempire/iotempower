@@ -25,6 +25,5 @@ fi
 #!/usr/bin/env bash
 
 
-# Prompt the user for SSID and password
-. $IOTEMPOWER_ROOT/bin/wifi_credentials
-. $IOTEMPOWER_ROOT/bin/setup_iotempowerconf
+# Reads etc/wifi_credentials and writes etc/iotempower.conf
+. "$IOTEMPOWER_ROOT/bin/setup_iotempowerconf"

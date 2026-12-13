@@ -1,4 +1,6 @@
 import asyncio
+import os
+import shlex
 from pathlib import Path
 
 from textual import on
@@ -39,7 +41,13 @@ class ActionScreen(Screen):
         }
         command, stdin = self.action.build(opts)
         log = self.query_one("#action_log", RichLog)
-        log.write("$ " + " ".join(command))
+        log.write("$ " + shlex.join(command))
+        if self.action.interactive:
+            # Editors and shells need the real terminal; suspend the TUI.
+            with self.app.suspend():
+                result = os.system(shlex.join(command))
+            log.write(f"exit {result}")
+            return
         self.run_worker(self._execute(command, stdin, log))
 
     async def _execute(self, command: list[str], stdin: str | None, log: RichLog) -> None:

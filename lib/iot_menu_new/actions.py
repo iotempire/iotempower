@@ -82,8 +82,8 @@ def _wifi_update(opts) -> tuple[list[str], str | None]:
 
 
 def _wifi_gateway(opts) -> tuple[list[str], str | None]:
-    # Reads SSID/password from etc/wifi_credentials (see bin/setup_iotempowerconf).
-    return _bash("wifi_setup_global"), None
+    # Same as the classic menu: edit the WiFi config of the Raspberry Pi image.
+    return ["sudo", "/usr/bin/mcedit", "/boot/wifi.txt"], None
 
 
 def _mqtt_publish(opts) -> tuple[list[str], str | None]:
@@ -103,6 +103,7 @@ class Action:
     inputs: tuple[str, ...]
     build: Callable[[dict], tuple[list[str], str | None]]
     destructive: bool = False
+    interactive: bool = False
 
 
 ACTIONS: dict[str, Action] = {
@@ -126,7 +127,10 @@ ACTIONS: dict[str, Action] = {
         "wifi-update", "Update WiFi credentials on an OpenWRT router",
         ("ssid", "password", "gateway", "mqtt"), _wifi_update,
     ),
-    "wifi-gateway": Action("wifi-gateway", "Set up the WiFi gateway", (), _wifi_gateway),
+    "wifi-gateway": Action(
+        "wifi-gateway", "Edit /boot/wifi.txt (Raspberry Pi image WiFi config)",
+        (), _wifi_gateway, interactive=True,
+    ),
     "mqtt-publish": Action("mqtt-publish", "Publish an MQTT message", ("topic", "message"), _mqtt_publish),
     "shutdown": Action("shutdown", "Shut down and power off the gateway", (), _shutdown, destructive=True),
 }
