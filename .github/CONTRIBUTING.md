@@ -49,6 +49,8 @@ Open an issue to discuss it first. We're more likely to merge PRs that solve rea
 
 ## Pull Request Guidelines
 
+- Follow the working agreement in [AGENTS.md](../AGENTS.md): short and crisp,
+  one fact one home, no duplicated text or code, no em dashes
 - Keep PRs focused on a single issue/feature
 - Include tests if possible
 - Update documentation if you change functionality

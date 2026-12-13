@@ -1,4 +1,11 @@
 // Microphone level example for M5StickS3 (node type m5sticks3)
+//
+// WARNING: this is only a display demo. It polls M5.Mic directly instead of
+// using a recording device and does not stream audio. Do not copy it as the
+// pattern for microphone work.
+// TODO: add a real recording/streaming device (or extend m5stickc_mic)
+// and rewrite this example on top of it. See TODO.md.
+//
 // Records directly via M5.Mic (same calls as the m5stickc_mic driver) and
 // shows the sound level (peak of the last 32ms) as number and bar.
 // To stream the audio via mqtt instead, use the driver: m5stickc_mic(mic);

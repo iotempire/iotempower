@@ -387,6 +387,7 @@ Further Reading
 
 - `Device Architecture <device-architecture.rst>`_ - Detailed device framework documentation
 - `Deployment Process <deployment-process.rst>`_ - Complete deployment workflow
+- `Architecture Decisions <architecture-decisions.rst>`_ - Why the framework looks the way it does
 - `Command Reference <node_help/commands.rst>`_ - Available device types
 - `Supported Hardware <hardware.rst>`_ - Compatible boards and sensors
 

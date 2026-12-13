@@ -77,6 +77,11 @@ class SleepManager : public Device {
         unsigned long _sleep_delay_ms = 0;    // Delay before sleep starts
         const unsigned long MIN_SLEEP_DURATION_MS = 500; // Minimum 500ms sleep
 
+        // TODO: this ring buffer, the median, and the 1 Hz report
+        // throttle duplicate the built-in filter_moving_median and
+        // filter_limit_time. Move the smoothing to the filter chain and keep
+        // only the raw board read here. See ADR-002 and TODO.md.
+        //
         // Battery monitoring: the raw values fluctuate a lot (especially while
         // charging, the charger seems to pulse the charge current), so the
         // level is sampled on every poll (250ms), the median of the last samples

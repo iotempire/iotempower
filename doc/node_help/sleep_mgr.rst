@@ -24,7 +24,7 @@ automatic availability, remote control via MQTT, status reporting, Home Assistan
 integration with other devices.
 
 Automatic Availability
----------------------
+----------------------
 
 The sleep manager is automatically available on all ESP devices with the name "sleep_mgr". 
 You can immediately use it via MQTT without any setup:
@@ -32,7 +32,7 @@ You can immediately use it via MQTT without any setup:
 .. code-block:: bash
 
     # Send sleep commands to the automatic instance
-    mosquitto_pub -t "node1/sleep_mgr/set" -m "sleep 30s"
+    mosquitto_pub -t "node1/sleep_mgr/set" -m "sleep 30000"
 
 Parameters
 ----------
@@ -45,12 +45,12 @@ MQTT Interface
 
 The sleep management device creates the following MQTT topics:
 
-- ``<node>/name/status`` → Published sleep state and operations
+- ``<node>/name`` → Published sleep state and operations (no suffix)
 - ``<node>/name/set`` ← Receives sleep commands
 
 For the automatic global instance:
 
-- ``<node>/sleep_mgr/status`` → Published sleep state and operations
+- ``<node>/sleep_mgr`` → Published sleep state and operations
 - ``<node>/sleep_mgr/set`` ← Receives sleep commands
 
 On M5StickC Plus2 (``m5stickc_plus2``) and M5StickS3 (``m5sticks3``) the
@@ -148,21 +148,21 @@ Now you can control sleep management via MQTT:
 ..  code-block:: bash
 
     # Sleep for 30 seconds (immediate)
-    mosquitto_pub -t "bedroom/sensor1/sleep_control/set" -m "sleep 30000"
-    
+    mosquitto_pub -t "bedroom/sensor1/sleep_mgr/set" -m "sleep 30000"
+
     # Sleep indefinitely (immediate)
-    mosquitto_pub -t "bedroom/sensor1/sleep_control/set" -m "sleep"
-    mosquitto_pub -t "bedroom/sensor1/sleep_control/set" -m "sleep now"
-    mosquitto_pub -t "bedroom/sensor1/sleep_control/set" -m "sleep 0"
-    
+    mosquitto_pub -t "bedroom/sensor1/sleep_mgr/set" -m "sleep"
+    mosquitto_pub -t "bedroom/sensor1/sleep_mgr/set" -m "sleep now"
+    mosquitto_pub -t "bedroom/sensor1/sleep_mgr/set" -m "sleep 0"
+
     # Schedule sleep for 1 minute, starting in 5 seconds
-    mosquitto_pub -t "bedroom/sensor1/sleep_control/set" -m "sleep 60000 later 5000"
-    
+    mosquitto_pub -t "bedroom/sensor1/sleep_mgr/set" -m "sleep 60000 later 5000"
+
     # Schedule indefinite sleep in 10 seconds
-    mosquitto_pub -t "bedroom/sensor1/sleep_control/set" -m "sleep later 10000"
-    
+    mosquitto_pub -t "bedroom/sensor1/sleep_mgr/set" -m "sleep later 10000"
+
     # Monitor status
-    mosquitto_sub -t "bedroom/sensor1/sleep_control/status"
+    mosquitto_sub -t "bedroom/sensor1/sleep_mgr"
 
 Command Examples
 ~~~~~~~~~~~~~~~~
@@ -218,7 +218,7 @@ The automatic sleep manager can be accessed in several ways:
     IN(sleep_mgr).sleep(30000);
     
     // Via MQTT (external control)
-    // mosquitto_pub -t "node1/sleep_mgr/set" -m "sleep 30s"
+    // mosquitto_pub -t "node1/sleep_mgr/set" -m "sleep 30000"
 
 Battery Life Optimization
 -------------------------
@@ -251,7 +251,7 @@ Battery-Optimized Example
 
     void start() {
       // Sleep in 5 seconds to allow publishing
-      IN.sleep_in(5000, 10 * 60 * 1000); // 10 minutes
+      IN(sleep_mgr).sleep_in(5000, 10 * 60 * 1000); // 10 minutes
     }
 
 This pattern achieves:
@@ -283,7 +283,7 @@ as a switch device. You can create automations:
 Safety Features
 ---------------
 
-- **Minimum Sleep Duration**: 1 second minimum to prevent rapid cycling
+- **Minimum Sleep Duration**: 500 ms minimum to prevent rapid cycling
 - **Command Validation**: Invalid commands are rejected with error status
 - **Graceful Shutdown**: Status is published before entering sleep
 - **Platform Detection**: Automatic ESP8266/ESP32 compatibility
@@ -296,7 +296,7 @@ Common Issues
 
 1. **Device doesn't wake up**: Check power supply and reset button
 2. **Sleep command ignored**: Verify MQTT connection and topic
-3. **Rapid wake/sleep cycles**: Check minimum sleep duration (1000ms)
+3. **Rapid wake/sleep cycles**: Check minimum sleep duration (500 ms)
 4. **Status not published**: Ensure MQTT broker is accessible
 
 Methods
@@ -317,13 +317,13 @@ The automatic sleep manager instance is immediately available for use:
 
     void start() {
         // Sleep immediately for 5 minutes using automatic instance
-        IN(sleep_mgr).sleep_now(5 * 60 * 1000);
+        IN(sleep_mgr).sleep(5 * 60 * 1000);
         
         // Schedule sleep in 30 seconds for 10 minutes
         IN(sleep_mgr).sleep_in(30000, 10 * 60 * 1000);
         
         // Power off immediately (indefinite sleep)
-        IN(sleep_mgr).sleep_now(0);
+        IN(sleep_mgr).sleep(0);
         
         // Schedule power off in 1 minute
         IN(sleep_mgr).sleep_in(60000, 0);
@@ -334,8 +334,8 @@ The automatic sleep manager instance is immediately available for use:
 ..  code-block:: bash
 
     # Just send MQTT commands to any ESP node
-    mosquitto_pub -t "bedroom_sensor/sleep_mgr/set" -m "sleep 1h"
-    mosquitto_pub -t "garden_monitor/sleep_mgr/set" -m "sleep 30s"
+    mosquitto_pub -t "bedroom_sensor/sleep_mgr/set" -m "sleep 3600000"
+    mosquitto_pub -t "garden_monitor/sleep_mgr/set" -m "sleep 30000"
 
 Legacy deep_sleep Function
 ---------------------------
@@ -358,9 +358,6 @@ Future Extensions
 
 The sleep management device is designed to be extended for:
 
-- **M5Stack Power Management**: Support for M5Stack's advanced power ICs
-- **Battery Monitoring**: Integration with battery level sensors
-- **Solar Power**: Coordination with solar charging systems
 - **Light Sleep Mode**: ESP32 light sleep for partial power savings
 - **Wake on Interrupt**: External pin wake-up capabilities
 

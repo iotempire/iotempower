@@ -8,10 +8,11 @@
 m5stickc_display(console, 2, 1);           // font 2, rotation 1 (landscape)
 m5stickc_imu(imu, true, true, false, true); // gyro, acc, no ypr, temp
 
-// Attention: "tone" is also the name of an iotempower device, writing
-// M5.Speaker.tone(...) directly here would include that device and fail to
-// compile. Preprocessor lines are ignored by the device detection, so the
-// speaker method is wrapped in a macro.
+// Attention: "tone" is also the name of an iotempower device. The device
+// detector matches the bare identifier, and the generated #define tone(...)
+// also rewrites the global tone() from ESP32Tone.h (issue #242). Until the
+// device command is renamed, keep the speaker call inside a macro.
+// TODO: remove this workaround when #242 is fixed; see TODO.md.
 #define BEEP(freq, ms) M5.Speaker.tone(freq, ms)
 
 int count_a = 0;

@@ -7,6 +7,14 @@ tone
 
 Create a buzzer tone device based on PWM.
 
+..  warning::
+
+   The command name ``tone`` collides with the global Arduino/ESP32Servo
+   ``tone()`` function and with library methods such as
+   ``M5.Speaker.tone()``. Including this device can rewrite unrelated
+   ``tone()`` calls and break the build (issue #242). Keep those calls inside
+   a macro until the command is renamed or guarded.
+
 It subscribes to:
 
 - ``[nodename]/[name]/play`` for melody strings

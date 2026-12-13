@@ -1,0 +1,145 @@
+Architecture Decisions
+======================
+
+One record per decision, newest first. Status is ``accepted``,
+``provisional``, or ``open``. A record explains why; the code and the task
+documentation explain how. Add a new record instead of rewriting an old one.
+
+ADR-010: M5 boards share one driver chain
+-----------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: M5StickS3 needs the Plus2 display, IMU, audio, and power drivers.
+AtomS3 Lite and NanoC6 are smaller boards that mainly need a shared onboard
+RGB driver and correct pins.
+Decision: Add ``m5sticks3``, ``m5atoms3_lite``, and ``m5nanoc6`` as node
+types. Inherit through ``base`` symlinks. ``m5sticks3`` inherits
+``m5stickc_plus2`` and maps ``StickCP2`` to ``M5`` so the Plus2 drivers can
+run on M5Unified. Board files own only pins and early platform setup.
+Consequences: One driver fix reaches every M5 board. A board that needs a
+new library adds it in ``platformio.ini`` and the platform include, not by
+copying a driver. ``m5stickc_plus2`` remains the shared implementation.
+Related: PR #252, commit 61961d6.
+
+ADR-009: Pin pioarduino and isolate its packages
+------------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: ESP32-C3/C6 boards need arduino-esp32 core 3.x from pioarduino.
+The floating ``stable`` release moved to core 4.x/ESP-IDF 6 and dropped
+``driver/i2s.h``. pioarduino and espressif32 6.x also delete or move each
+other's framework package when they share a PlatformIO packages directory.
+Decision: Pin pioarduino to release ``55.03.313`` in ``platformio.ini``.
+``bin/deploy_single`` gives pioarduino boards a separate
+``packages-pioarduino`` directory.
+Consequences: C3/C6 builds are reproducible and can be mixed with ESP8266
+and older ESP32 boards on one gateway. Upgrading the platform is a tested
+change, not an automatic one.
+Related: commit 61961d6.
+
+ADR-008: Onboard RGB uses the core, not NeoPixelBus
+---------------------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: Onboard WS2812 LEDs exist on the NanoC6 and AtomS3 Lite. NeoPixelBus
+has no I2S path on the S3 and only bit-banging on the C6.
+Decision: Add the ``rgb_onboard`` device. Drive the LED through the
+arduino-esp32 core RGB LED support. Switch ``RGBLED_POWER`` when the board
+defines it.
+Consequences: No extra library and one implementation for every ESP32
+variant. Boards without ``RGBLED`` must pass the data pin explicitly.
+Related: commit 61961d6, ``doc/node_help/rgb_onboard.rst``.
+
+ADR-007: Split the audio stack into transport, storage, and source
+------------------------------------------------------------------
+Status: accepted
+Date: 2026-11-10
+Context: WAV playback from an SD card started as one large player.
+Decision: Keep three layers. ``i2s_player`` owns the I2S output and the
+playback task. ``sd_card`` owns the SPI bus and the mount. ``sd_audio`` adds
+WAV decoding and the ``/audio/`` convention. Sources are pluggable; the
+player knows nothing about files.
+Consequences: A new source does not touch the player. One value per topic;
+retain is set per subdevice. Errors are published on the status topic, not
+only logged.
+Related: commits 38f37d5, 0caed64, 7e55652, 53fc2ee, 09b4524;
+``doc/node_help/i2s_player.rst``.
+
+ADR-006: Optional config values must not break a build
+------------------------------------------------------
+Status: accepted
+Date: 2026-11-25
+Context: ``IOTEMPOWER_AP_NAME_FULL`` was derived from ``accesspoint show``
+during activation. The call failed silently, and ``prepare_build_dir`` then
+refused to build.
+Decision: A configuration value is optional unless the feature that needs it
+is enabled. Commands parse their arguments before checking runtime
+preconditions. ``prepare_build_dir`` falls back to ``IOTEMPOWER_AP_NAME``.
+Consequences: A missing optional value degrades the feature, it does not
+block firmware compilation.
+Related: commit a74f0bb.
+
+ADR-005: Software-defined devices use the virtual device
+--------------------------------------------------------
+Status: accepted
+Date: 2026-05-29
+Context: Users need MQTT commands, status values, and a timed loop without a
+new C++ driver.
+Decision: Add ``virtual``. It receives commands, reports values, and runs a
+frame loop in ``setup.cpp`` through ``with_command_handler``,
+``with_loop``, and ``report``.
+Consequences: Small logic stays in the node configuration. Shared or
+performance-critical logic still belongs in a driver.
+Related: commit 85baf40, PR #239, ``doc/node_help/virtual.rst``.
+
+ADR-004: Tone playback is non-blocking RTTTL
+--------------------------------------------
+Status: accepted
+Date: 2026-05-29
+Context: A buzzer melody must not block the main loop.
+Decision: Add ``tone``. It parses RTTTL-style melodies and schedules notes
+through the device poll instead of calling ``delay()``.
+Consequences: Playback coexists with sensors and MQTT. The command name
+collides with the global Arduino/ESP32Servo ``tone()``; issue #242 tracks
+the rename or guard. Until it is fixed, wrap library calls in a macro.
+Related: commit d67d1da, PR #238, ``doc/node_help/tone.rst``, ``TODO.md``.
+
+ADR-003: MQTT TLS is a supported transport
+------------------------------------------
+Status: accepted
+Date: 2026-05-14
+Context: Deployments outside a trusted LAN need an encrypted broker link.
+Decision: Support MQTT over TLS and document the broker and node setup in
+one place.
+Consequences: Certificates and broker configuration are documented, not
+improvised per project.
+Related: commit 26e3cad, ``doc/mqtt-with-tls.rst``.
+
+ADR-002: Filters are the only place for signal cleanup
+------------------------------------------------------
+Status: accepted
+Date: 2026-12-13 (recorded; rule predates the record)
+Context: Drivers and examples have hand-rolled ring buffers, medians, and
+rate limiters. The framework already provides them.
+Decision: Smoothing, precision, range limiting, and rate limiting belong to
+the filter chain. A driver reads a raw value and publishes it; it does not
+keep its own sample window.
+Consequences: One tested implementation per behavior. A driver that needs
+special treatment exposes a raw value and lets ``setup.cpp`` attach a
+filter. Existing duplication is removed as the driver is next touched.
+Related: ``doc/node_help/filter.rst``, ``TODO.md``.
+
+ADR-001: Documentation and agent rules
+--------------------------------------
+Status: accepted
+Date: 2026-12-13
+Context: The repository had agent instructions in one file and design
+knowledge spread across commits.
+Decision: Keep the working agreement in ``AGENTS.md``, decisions in this
+file, and next actions in ``TODO.md``. Write short and crisp. One fact, one
+home. Do not duplicate text, documentation, or functionality. Do not use em
+dashes as sentence connectors.
+Consequences: New material is smaller and easier to review. Cross-links
+replace copies. Copilot instructions point to ``AGENTS.md`` instead of
+repeating it.
+Related: ``AGENTS.md``, ``TODO.md``.

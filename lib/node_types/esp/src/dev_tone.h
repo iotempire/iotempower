@@ -1,5 +1,11 @@
 // tone.h
 // play melodies on a pwm-controlled buzzer
+//
+// TODO: the generated device command is `tone`, which collides with
+// the global tone() from Arduino/ESP32Servo (ESP32Tone.h) and with library
+// methods such as M5.Speaker.tone(). Including this device can therefore
+// rewrite unrelated tone() calls. Rename the command or guard the macro.
+// See issue #242, ADR-004, and TODO.md.
 
 #ifndef _TONE_H_
 #define _TONE_H_

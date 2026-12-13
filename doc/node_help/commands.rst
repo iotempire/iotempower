@@ -23,7 +23,7 @@ Alphabetic list
 - `do_later <do_later.rst>`_
 - `ds18b20 <ds18b20.rst>`_
 - `edge_counter <edge_counter.rst>`_
-- `ens16x <dev_ens16x.rst>`_
+- `ens16x <ens16x.rst>`_
 - `filter <filter.rst>`_
 - `gmp343 <gmp343.rst>`_
 - `gyro6050 <gyro6050.rst>`_
@@ -35,6 +35,8 @@ Alphabetic list
 - `i2c_connector <i2c_connector.rst>`_
 - `i2c_plug <i2c_socket.rst>`_
 - `i2c_socket <i2c_socket.rst>`_
+- `i2s_player <i2s_player.rst>`_
+- `i2s_tone <i2s_player.rst>`_
 - `input <input.rst>`_
 - `led <led.rst>`_
 - `mpr121 <mpr121.rst>`_
@@ -42,7 +44,7 @@ Alphabetic list
 - `mfrc522 <mfrc522.rst>`_
 - `output <output.rst>`_
 - `out <out.rst>`_
-- `power <power.rst>`_
+- `power_mgmt <sleep_mgr.rst>`_
 - `pwm <pwm.rst>`_
 - `rcwl-1601 <rcwl-1601.rst>`_
 - `reconfiguration <reconfiguration.rst>`_
@@ -55,12 +57,15 @@ Alphabetic list
 - `rgb_strip <rgb_strip.rst>`_
 - `scale <scale.rst>`_
 - `scd4x <scd4x.rst>`_
+- `sd_audio <sd_audio.rst>`_
+- `sd_card <sd_card.rst>`_
 - `serial_text <serial_text.rst>`_
 - `serial_hex <serial_hex.rst>`_
 - `servo <servo.rst>`_
 - `servo_switch <servo_switch.rst>`_
 - `setup.cpp <setup.cpp.rst>`_
 - `sgp30 <sgp30.rst>`_
+- `sleep_mgr <sleep_mgr.rst>`_
 - `soil_7in1 <soil_7in1.rst>`_
 - `temperature <temperature.rst>`_
 - `tone <tone.rst>`_

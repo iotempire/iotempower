@@ -21,6 +21,8 @@ Table of Contents
   
   - `Deployment Process </doc/deployment-process.rst>`_
 
+  - `Architecture Decisions </doc/architecture-decisions.rst>`_
+
 - `Supported Hardware </doc/hardware.rst>`_
 
 - `Tool Support </doc/tool-support.rst>`_
