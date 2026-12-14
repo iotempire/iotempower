@@ -151,14 +151,31 @@ sees the Windows host address, not the WSL NAT address. Use mirrored networking
    profile).
 
 4. Allow inbound TCP 8266 from your local network. In an administrator
-   PowerShell, add both the Windows Firewall and the WSL hypervisor firewall
-   rules:
+   PowerShell, one Windows Firewall rule is usually enough:
 
    .. code-block:: powershell
 
       New-NetFirewallRule -DisplayName "IoTempower OTA" -Profile Private `
         -Direction Inbound -Protocol TCP -LocalPort 8266 `
         -RemoteAddress LocalSubnet -Action Allow
+
+   GUI version: open ``wf.msc`` (Windows Defender Firewall with Advanced
+   Security, as administrator), select **Inbound Rules** -> **New Rule...**,
+   choose **Custom**, keep **All programs**, set **Protocol and Ports** to
+   **TCP** and local port ``8266``, on **Scope** set Remote IP address to
+   **These IP addresses** -> **Add...** -> **Predefined IP addresses** ->
+   **Local subnet** (or enter your WiFi subnet, for example
+   ``192.168.1.0/24``), choose **Allow the connection**, check only
+   **Private**, and name it ``IoTempower OTA``. A plain **Port** rule works
+   too; add the subnet scope later on the rule's **Scope** tab.
+
+   WSL merges eligible 5-tuple host rules into its Hyper-V firewall by default
+   (``AllowHostPolicyMerge=True``), so this rule also admits the traffic at the
+   WSL layer. If traffic is still blocked (merge disabled, or another WSL rule),
+   add the explicit Hyper-V rule (Microsoft exposes these rules through
+   PowerShell/CSP, not the Windows Firewall GUI):
+
+   .. code-block:: powershell
 
       New-NetFirewallHyperVRule -Name "IoTempowerOta" `
         -DisplayName "IoTempower OTA" -Direction Inbound -Profiles Private `
@@ -168,27 +185,30 @@ sees the Windows host address, not the WSL NAT address. Use mirrored networking
    To restrict the hypervisor rule to your WiFi subnet, add
    ``-RemoteAddresses 192.168.1.0/24`` with your subnet.
 
-If you prefer to turn the firewall off for your own WiFi instead of adding a
-rule: mark the network Private, then turn off Windows Defender Firewall for the
-Private network profile (Windows Security -> Firewall & network protection ->
-Private network). The WSL hypervisor firewall is separate and stays on because
-``firewall=true`` is the WSL default; add the ``New-NetFirewallHyperVRule`` rule
-above (or allow the WSL profile globally with
-``Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Allow``,
-which opens every WSL port). Only do this on networks you control.
+Turning off Windows Defender Firewall for the Private profile is not a full
+shortcut: the WSL Hyper-V firewall is a separate layer and still blocks inbound
+unless the Hyper-V rule above (or
+``Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Allow``)
+is applied. Adding the single Windows Firewall rule is simpler and narrower.
 
 The node must be on the same local network as the Windows host. If the router
 has client isolation (AP isolation) enabled, the node cannot reach the host;
 disable it for the student network.
 
-Older NAT mode (no mirrored networking): forward TCP 8266 from Windows into
-WSL and allow it in Windows Firewall. The WSL address changes on reboot, so
-mirrored mode is preferred:
+NAT mode (default on Windows 10, or when mirrored networking is not enabled):
+Windows can port-forward TCP with ``netsh interface portproxy``. Because the
+OTA host port is now fixed at 8266, one rule is enough. Allow it in Windows
+Firewall as above, then forward it into the current WSL address:
 
 .. code-block:: powershell
 
    netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=8266 `
      connectaddress=<WSL_IP> connectport=8266
+
+Replace ``<WSL_IP>`` with the value from ``wsl hostname -I``. The WSL address
+changes on restart, so the rule must be refreshed; mirrored networking avoids
+this and needs no forward. ``localhostForwarding`` only forwards Windows
+localhost, not LAN clients, so it does not replace this rule.
 
 If port 8266 is already in use on the gateway, set ``IOTEMPOWER_OTA_PORT`` to
 another TCP port and use that port in the rules above. On a host with several
