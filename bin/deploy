@@ -42,6 +42,9 @@ subdirectories of this parent folder.
 If key is given, it overrides the deduced flash-key.
 
 port: can be empty to search for connected device, usb0, usb1, or acm0, acm1, ...
+
+OTA uploads: the node connects back to the gateway on TCP 8266
+(override with IOTEMPOWER_OTA_PORT). Allow that port in the gateway firewall.
 EOF
 exit 1
 fi

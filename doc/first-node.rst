@@ -226,10 +226,13 @@ First Deployment
    If you run in a virtual machine, pass through your serial USB of your microcontroller.
 
    **On Windows (WSL2):**
-   
-   You need to use usbipd-win to access USB devices. See the 
-   `Quickstart Guide <quickstart.rst#platform-specific-serial-flashing>`_ 
-   for detailed instructions on using the WSL USB GUI or usbipd command line.
+
+   Use usbipd-win on Windows to attach the board to WSL (since usbipd-win 4.0
+   no client tools are needed inside WSL). See the
+   `Quickstart Guide <quickstart.rst#platform-specific-serial-flashing>`_.
+   For OTA, the node connects back to the gateway; allow inbound TCP 8266 in
+   the Windows/WSL firewall. See the
+   `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
 
    **Network Flashing (Optional):**
    

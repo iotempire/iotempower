@@ -142,8 +142,15 @@ if [[ -e "node.conf" ]]; then  # started from node-directory
             echo "Trying upload $i/$MAX_UPLOAD_TRIES."
             if [[ "$remote" ]]; then
                 waittime=15
-                python "$ESPOTAPY" --progress -a "$key" \
-                    --port=8266 --ip="$remote" --file=".pio/build/$board/firmware.bin"
+                # The node connects back over TCP to this host port. Pin it so a
+                # firewall only needs one port. Override with IOTEMPOWER_OTA_PORT.
+                ota_host_port="${IOTEMPOWER_OTA_PORT:-8266}"
+                ota_args=(--port=8266 --host_port="$ota_host_port")
+                if [[ -n "${IOTEMPOWER_OTA_HOST_IP:-}" ]]; then
+                    ota_args+=(-I "$IOTEMPOWER_OTA_HOST_IP")
+                fi
+                python "$ESPOTAPY" --progress -a "$key" "${ota_args[@]}" \
+                    --ip="$remote" --file=".pio/build/$board/firmware.bin"
             else
                 waittime=45
                 $adopt

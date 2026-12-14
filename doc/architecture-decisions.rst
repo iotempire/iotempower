@@ -5,6 +5,23 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-020: Pin the OTA reverse-connection port
+--------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: ArduinoOTA sends a UDP invitation to the node on 8266 and the node
+connects back to the gateway on a random TCP port (10000-60000), which makes
+firewall rules impractical, especially on WSL2.
+Decision: Pass ``--host_port=8266`` to ``espota.py`` (override with
+``IOTEMPOWER_OTA_PORT``) and document the single inbound TCP port. The node
+still listens on UDP 8266. ``IOTEMPOWER_OTA_HOST_IP`` binds the OTA listener
+to a specific host address.
+Consequences: A gateway firewall only needs inbound TCP 8266 from the node
+network. Uploads are serialized by the deploy lock, so one port does not
+collide. The firmware listens on UDP 8266 for ESP8266 and ESP32.
+Related: ``doc/installation.rst``, ``doc/deployment-process.rst``,
+``bin/deploy_single``.
+
 ADR-019: Node-RED state is local to the installation
 ----------------------------------------------------
 Status: provisional
