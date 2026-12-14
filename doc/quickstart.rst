@@ -290,21 +290,27 @@ Platform-Specific Serial Flashing
 
 **On Windows (WSL2):**
 
-1. Install usbipd-win (see `Installation Guide <installation.rst#usb-flashing-in-wsl2-with-usbipd-win>`_)
+1. Install usbipd-win on Windows (see `Installation Guide <installation.rst#usb-flashing-in-wsl2-with-usbipd-win>`_).
+   Since usbipd-win 4.0 no client tools are needed inside WSL.
 
-2. Use the WSL USB GUI or usbipd command line:
-   
-   - **Recommended**: Use the WSL USB GUI application to attach your device
-   - The GUI makes it easy to manage USB devices and set permissions correctly
-   - See the Installation Guide above for setup instructions
+2. In PowerShell, list, bind once (admin), and attach the board:
 
-3. In WSL, the device should appear as ``/dev/ttyUSB0``
+   .. code-block:: powershell
+
+      usbipd list
+      usbipd bind --busid <BUSID>
+      usbipd attach --wsl --busid <BUSID>
+
+3. In WSL, the device should appear as ``/dev/ttyUSB0`` (or ``/dev/ttyACM0``).
 
 4. Flash the node:
 
    .. code-block:: bash
 
       deploy serial
+
+5. For OTA, allow inbound TCP 8266 in the Windows/WSL firewall; see the OTA
+   section in the `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
 
 **On macOS:**
 

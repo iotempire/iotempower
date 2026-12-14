@@ -403,6 +403,12 @@ Deployment Methods:
       $ deploy node1                        # Deploy specific node by name
       $ deploy rfc2217://IP-addr.local:port # Via remote serial over network
 
+   OTA uses a reverse connection: the gateway sends a UDP invitation to the
+   node on port 8266, and the node connects back to the gateway on TCP 8266
+   (override with ``IOTEMPOWER_OTA_PORT``). Allow inbound TCP 8266 on the
+   gateway firewall. On WSL2 see
+   `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
+
 2. **Serial Upload**
    
    For initial flashing or recovery:

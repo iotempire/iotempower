@@ -79,52 +79,121 @@ see `First IoT Node <first-node.rst>`_.
 USB Flashing in WSL2 with usbipd-win
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-..
-  [the follwoing is obsolete]
+WSL2 does not see USB devices directly. Install ``usbipd-win`` on Windows and
+attach the board to WSL. Since usbipd-win 4.0 you do not install any ``usbip``
+client tools inside WSL; the Windows-side commands are enough. Current WSL2
+kernels already include the common USB serial drivers (CP210x, CH340).
 
-  To access USB devices (like ESP32/ESP8266) from WSL2 for direct flashing, 
-  install ``usbipd-win`` on the Windows host using ``winget``. ``winget`` is 
-  pre-installed on Windows 11 and Windows 10 version 2004 and later. 
-  If unavailable, update "App Installer" from the Microsoft Store.
-  
-  In a Windows command prompt or PowerShell (**not** WSL):
-  
-  .. code-block:: powershell
-  
-     winget install --interactive --exact dorssel.usbipd-win
-  
-  After installation, plug in your device and run:
-  
-  .. code-block:: powershell
-  
-     usbipd list
-     usbipd attach --busid <BUSID_FROM_LIST>
+In a Windows PowerShell:
 
+.. code-block:: powershell
 
-For USB device management with a graphical interface, install 
-**WSL USB GUI** by downloading the latest MSI installer from the GitLab releases:
+   winget install --interactive --exact dorssel.usbipd-win
+   usbipd list
 
-https://gitlab.com/alelec/wsl-usb-gui/-/releases
+In an administrator PowerShell, share the device once (the bus ID is from
+``usbipd list``):
 
-.. note::
-   Do **not** use ``winget install nickbeth.wsl-usb-manager`` as this installs 
-   a completely outdated version.
+.. code-block:: powershell
 
-After installing WSL USB GUI:
+   usbipd bind --busid <BUSID>
 
-1. Launch the application from the Start menu.
-2. Go to **File → udev: allow all** to ensure USB devices are created with the 
-   correct system group (``dialout`` on Debian/Ubuntu) for proper device access 
-   with IoTempower.
-3. You can now graphically attach and detach connected MCU devices (like 
-   ESP32/ESP8266) as needed.
+Attach it to WSL (no admin needed):
 
-Your device will now appear normally under ``/dev/ttyUSB0`` or similar in WSL2.
-Use IoTempower as normal from your WSL2 Linux shell.
+.. code-block:: powershell
 
-Alternatively, you can flash via the network using the rfc2217 method with 
-a device like the GL.Inet Mango MT300 v2—see the section on using an 
+   usbipd attach --wsl --busid <BUSID>
+
+Inside WSL the board appears as ``/dev/ttyUSB0`` or ``/dev/ttyACM0``. If the
+device node is not writable, add your user to ``dialout`` and log in again:
+``sudo usermod -aG dialout $USER``.
+
+If the board already appears without ``usbipd`` (for example on WSL1 or with an
+external serial bridge), skip this step. On WSL2, usbipd-win is still the
+supported path.
+
+For a graphical device manager, install **WSL USB GUI** from
+https://gitlab.com/alelec/wsl-usb-gui/-/releases and run
+**File -> udev: allow all** so devices get the ``dialout`` group.
+Do **not** use ``winget install nickbeth.wsl-usb-manager``; it is outdated.
+
+Alternatively, you can flash via the network using the rfc2217 method with
+a device like the GL.Inet Mango MT300 v2; see the section on using an
 existing router below.
+
+
+OTA on WSL2: reverse connection and firewall
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+OTA uses the ArduinoOTA protocol. The gateway sends a UDP invitation to the
+node on port **8266** (the node listens on UDP 8266). After authentication the
+node opens a **TCP connection back to the gateway** on port 8266 (the host
+port; override with ``IOTEMPOWER_OTA_PORT``). That reverse connection is what
+hangs after ``Authenticating...OK`` when a firewall or WSL networking blocks it.
+
+WSL2's default NAT networking cannot receive this reverse connection: the node
+sees the Windows host address, not the WSL NAT address. Use mirrored networking
+(Windows 11 22H2 or later, WSL 2.0.9 or later):
+
+1. Edit ``%UserProfile%\.wslconfig``:
+
+   .. code-block:: ini
+
+      [wsl2]
+      networkingMode=mirrored
+      firewall=true
+
+2. Shut WSL down and start it again: ``wsl --shutdown``. Check the mode with
+   ``wslinfo --networking-mode`` (it prints ``mirrored``).
+
+3. Set your WiFi network to **Private** in Windows
+   (Settings -> Network & Internet -> Wi-Fi -> your network -> Private network
+   profile).
+
+4. Allow inbound TCP 8266 from your local network. In an administrator
+   PowerShell, add both the Windows Firewall and the WSL hypervisor firewall
+   rules:
+
+   .. code-block:: powershell
+
+      New-NetFirewallRule -DisplayName "IoTempower OTA" -Profile Private `
+        -Direction Inbound -Protocol TCP -LocalPort 8266 `
+        -RemoteAddress LocalSubnet -Action Allow
+
+      New-NetFirewallHyperVRule -Name "IoTempowerOta" `
+        -DisplayName "IoTempower OTA" -Direction Inbound -Profiles Private `
+        -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' `
+        -Protocol TCP -LocalPorts 8266 -Action Allow
+
+   To restrict the hypervisor rule to your WiFi subnet, add
+   ``-RemoteAddresses 192.168.1.0/24`` with your subnet.
+
+If you prefer to turn the firewall off for your own WiFi instead of adding a
+rule: mark the network Private, then turn off Windows Defender Firewall for the
+Private network profile (Windows Security -> Firewall & network protection ->
+Private network). The WSL hypervisor firewall is separate and stays on because
+``firewall=true`` is the WSL default; add the ``New-NetFirewallHyperVRule`` rule
+above (or allow the WSL profile globally with
+``Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Allow``,
+which opens every WSL port). Only do this on networks you control.
+
+The node must be on the same local network as the Windows host. If the router
+has client isolation (AP isolation) enabled, the node cannot reach the host;
+disable it for the student network.
+
+Older NAT mode (no mirrored networking): forward TCP 8266 from Windows into
+WSL and allow it in Windows Firewall. The WSL address changes on reboot, so
+mirrored mode is preferred:
+
+.. code-block:: powershell
+
+   netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=8266 `
+     connectaddress=<WSL_IP> connectport=8266
+
+If port 8266 is already in use on the gateway, set ``IOTEMPOWER_OTA_PORT`` to
+another TCP port and use that port in the rules above. On a host with several
+interfaces (for example a VPN), set ``IOTEMPOWER_OTA_HOST_IP`` to the LAN
+address to bind the OTA listener there.
 
 
 WSL2 User Setup
