@@ -11,6 +11,30 @@ cleanup and documentation.
 Upstream issues were reviewed on 2026-12-13. Items labeled duplicate are
 skipped; the rest of the open bug reports are below.
 
+## P0: failing compilation tests
+
+Found in a `tests/test_compilation.py` run on 2026-12-16 for `m5core_basic`,
+`m5core_fire`, `m5stickc_plus2`, `m5sticks3`, `m5nanoc6`, `m5atoms3_lite`,
+and `esp32_c6_devkitm_1` (196 passed, 18 failed). None of them comes from the
+M5 boards.
+
+- [ ] **`gmp343` does not compile on ESP32.** `toolbox.h` redefines `F(x)`
+      as plain `x` on ESP32, so `send_command(F("SEND"))` in
+      `dev_gmp343.cpp` passes a `const char*` to a
+      `const __FlashStringHelper*` parameter. Change `send_command()` to
+      take `const char*` (or add an overload). Done when `gmp343` compiles on
+      all seven boards.
+- [ ] **`rgb_strip` does not compile on ESP32.** Fails on all seven boards;
+      the error was not analyzed. `devices.ini` marks the FastLED variant as
+      deprecated in favor of `rgb_strip_bus`. Fix it or drop it from
+      `tests/conf_data.py` and the docs.
+- [ ] **`servo` and `melody` do not compile on ESP32-C6.** ESP32Servo
+      (`ESP32PWM.cpp`) uses `ledcSetup`, `ledcAttachPin`, and `ledcDetachPin`,
+      which arduino-esp32 core 3 (pioarduino) removed. `melody` depends on
+      `pwm` and therefore on ESP32Servo. Update ESP32Servo to a core 3
+      release or use the new LEDC API on pioarduino boards. Done when both
+      compile on `m5nanoc6` and `esp32_c6_devkitm_1`.
+
 ## P1: open upstream bugs
 
 - [ ] **#241 analog filter and precision crash.** `.filter_time_average` and
@@ -46,6 +70,16 @@ skipped; the rest of the open bug reports are below.
 - [ ] **Add a hardware photo and pin table for the new boards.** The pin
       definitions are in `lib/node_types/<board>/src/pins.h`; the docs should
       show the Grove, HAT, IR, and button pins.
+
+## P2: M5Stack Core follow-ups
+
+- [ ] **Support the M5Stack Fire microphone.** The analog mic on GPIO 34
+      works with `analogRead()`, but `M5.Mic` in ADC mode (M5Unified 0.2.29
+      and 0.3.1, arduino core 2.0.17) returns a constant value and blocks for
+      200 - 1000 ms per recording, also in a plain sketch without WiFi.
+      Report it upstream to M5Unified or add a small ADC sampling driver.
+      Done when `m5stickc_mic` streams audio on `m5core_fire`.
+      Notes: `lib/node_types/m5core_fire/src/pins.h`.
 
 ## P3: documentation and cleanup
 
@@ -93,6 +127,21 @@ skipped; the rest of the open bug reports are below.
       `sleeping_for_<ms>ms` is delivered. Publish it inline or delay the sleep.
 - [ ] **Run the GitHub Actions compilation workflow once** to confirm the new
       `m5sticks3`, `melody`, and `sleep_mgr` PR set.
+- [x] **M5Stack Fire hardware check:** display, buttons, speaker, led bars,
+      IMU, battery, charging, timed and indefinite sleep, shutdown.
+      Unplugging USB restarts the board (IP5306 switchover, hardware).
+- [x] **M5Stack Core Basic hardware check:** display, buttons, speaker,
+      battery, charging, and over WiFi and MQTT the button and battery topics
+      plus a timed `sleep` via `sleep_mgr/set`. OTA deploy not tested.
+
+## Done in this pass (2026-12-16)
+
+- [x] Added the `m5core_basic` and `m5core_fire` node types (M5Unified, the
+      `m5stickc_plus2` drivers) with examples; `sleep_mgr` reports battery
+      and charging on them.
+- [x] Fixed a spurious low phase of debounced `input` devices after start:
+      the debouncer was seeded before `pinMode()`, so every debounced button
+      reported "pressed" once and fired `on_change`.
 
 ## Done in this pass (2026-12-13)
 

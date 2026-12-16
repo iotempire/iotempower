@@ -23,6 +23,11 @@ class Input : public Input_Base {
             } else {
                 pinMode(_pin, INPUT);
             }
+            // with_threshold() seeds the debouncer in the constructor, before
+            // the pin is configured (digitalRead() returns 0 there). Seed again
+            // from the real pin state, otherwise every debounced input reports
+            // a short low phase after start (and fires on_change).
+            debouncer = digitalRead(_pin) * _threshold;
             measure();
         }
     public:

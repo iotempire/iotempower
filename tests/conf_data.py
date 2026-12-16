@@ -36,6 +36,8 @@ boards = [
     "m5sticks3",
     "m5atoms3_lite",
     "m5nanoc6",
+    "m5core_basic",
+    "m5core_fire",
     "wroom_02",
     "nodemcu", # identical to wemos_d1_mini - TODO: do we really need to test it?
     "sonoff",

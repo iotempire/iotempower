@@ -4,8 +4,18 @@
 #ifndef _SLEEP_MGR_H_
 #define _SLEEP_MGR_H_
 
-#if defined(ENV_M5STICKC_PLUS2) || defined(ENV_M5STICKS3)
+#if defined(ENV_M5STICKC_PLUS2) || defined(ENV_M5STICKS3) \
+        || defined(ENV_M5CORE_BASIC) || defined(ENV_M5CORE_FIRE)
     #define IOTEMPOWER_M5_POWER 1
+    // M5Stack Core Basic/Fire: power chip IP5306 (battery level in 25% steps,
+    // charge status, no VBUS measurement), no RTC chip
+    #if defined(ENV_M5CORE_BASIC) || defined(ENV_M5CORE_FIRE)
+        #define IOTEMPOWER_M5_CORE 1
+    #endif
+    // boards that report battery/charging
+    #if defined(ENV_M5STICKS3) || defined(IOTEMPOWER_M5_CORE)
+        #define IOTEMPOWER_M5_CHARGING 1
+    #endif
     #include <platform_includes.h> // StickCP2
     #include <device.h>
 #else
@@ -32,7 +42,7 @@ class Filter_Moving_Median;
  * - <node>/sleep_mgr                  → sleep state and countdown
  * - <node>/sleep_mgr/set              ← sleep commands
  * - <node>/sleep_mgr/battery          → battery level in percent (M5)
- * - <node>/sleep_mgr/battery/charging → on/off (M5StickS3)
+ * - <node>/sleep_mgr/battery/charging → on/off (M5StickS3, M5Stack Core)
  * - <node>/sleep_mgr/battery/usb      → on/off (M5StickS3)
  *
  * Commands:
@@ -49,6 +59,9 @@ class Filter_Moving_Median;
  * ESP8266 and ESP32 use the native deep sleep API. m5stickc_plus2 and
  * m5sticks3 use StickCP2.Power for battery reporting, deep sleep, and
  * shutdown. m5sticks3 also reports charging and USB power.
+ * m5core_basic and m5core_fire (IP5306, via M5Unified) report battery level
+ * (25% steps) and charging; shutdown only cuts the power on battery (on
+ * USB the IP5306 stays on, the ESP32 is in deep sleep then).
  *
  * DEEP SLEEP BEHAVIOR
  * ===================
@@ -72,11 +85,13 @@ class SleepManager : public Device {
         Filter_Moving_Median* _battery_median = NULL;
         unsigned long _last_battery_report = 0;
         void update_battery_status();
-#ifdef ENV_M5STICKS3
+#ifdef IOTEMPOWER_M5_CHARGING
         // The charge status toggles while charging; hold it for a short window.
         static const unsigned long CHARGING_HOLD_MS = 3000;
         unsigned long _last_charging_seen = 0;
         bool _charging_seen_once = false;
+#endif
+#ifdef ENV_M5STICKS3
         static const int USB_POWER_MIN_MV = 4500;
 #endif
 #endif
