@@ -54,8 +54,10 @@ SleepManager::SleepManager(const char* name) : Device(name, 1000000) { // status
         }
     );
 
-#ifdef ENV_M5STICKS3
+#ifdef IOTEMPOWER_M5_CHARGING
     add_subdevice(new Subdevice(F("battery/charging"))); // 3: on/off
+#endif
+#ifdef ENV_M5STICKS3
     add_subdevice(new Subdevice(F("battery/usb")));      // 4: on/off
 #endif
 
@@ -94,7 +96,7 @@ void SleepManager::update_battery_status() {
         battery_ready = _battery_median->call(*this);
     }
 
-#ifdef ENV_M5STICKS3
+#ifdef IOTEMPOWER_M5_CHARGING
     // The charge status toggles while charging; remember when it was last seen.
     if(StickCP2.Power.isCharging()) {
         _last_charging_seen = now;
@@ -111,9 +113,11 @@ void SleepManager::update_battery_status() {
         value(1).from(median/2*2); // 2% steps to reduce traffic
     }
 
-#ifdef ENV_M5STICKS3
+#ifdef IOTEMPOWER_M5_CHARGING
     bool charging = _charging_seen_once && (now - _last_charging_seen < CHARGING_HOLD_MS);
     value(3).from(charging ? str_on : str_off);
+#endif
+#ifdef ENV_M5STICKS3
     // USB power: VBUS voltage is stable, unlike the charge status.
     bool usb = StickCP2.Power.getVBUSVoltage() > USB_POWER_MIN_MV;
     value(4).from(usb ? str_on : str_off);
@@ -261,6 +265,11 @@ void SleepManager::enter_deep_sleep(unsigned long duration_ms) {
         // M5PM1 stays powered and the ESP wakes itself.
         esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
         esp_deep_sleep_start();
+    #elif defined(IOTEMPOWER_M5_CORE)
+        // The M5Stack Core has no RTC chip either. M5Unified's deepSleep()
+        // also switches the IP5306 to "boost keep on", otherwise it would
+        // cut the power because of the low load during deep sleep.
+        StickCP2.Power.deepSleep((uint64_t)duration_ms * 1000); // microseconds
     #else
         esp_sleep_enable_timer_wakeup(duration_ms * 1000); // microseconds
         StickCP2.Power.timerSleep(duration_ms / 1000);     // seconds
