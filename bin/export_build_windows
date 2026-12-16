@@ -2,13 +2,17 @@
 
 usage() {
 cat << EOF
-Syntax: export_build_windows <build-dir> <node-name> <board> [dest-root]
+Syntax: export_build_windows <build-dir> <node-name> <board> [dest-root] [node-ip]
 
 Copy a prepared build directory to a Windows-accessible folder with all
-symlinks resolved, and write flash.bat and README.txt.
+symlinks resolved, and write flash.bat (esptool, prebuilt images),
+deploy_serial.bat (PlatformIO compile and upload), deploy.bat (espota OTA),
+and README.txt.
 
 The destination is <dest-root>/<node-name>. <dest-root> defaults to
 IOTEMPOWER_WINDOWS_FLASH_DIR, or else <Windows Documents>/iotempower-flash.
+The node IP for deploy.bat is looked up with get_ip when node.conf is present;
+pass it as the fifth argument or in IOTEMPOWER_EXPORT_NODE_IP to override.
 EOF
 }
 
@@ -21,6 +25,7 @@ src_dir="$1"
 node_name="$2"
 board="$3"
 dest_root_arg="${4:-}"
+node_ip_arg="${5:-}"
 
 windows_flash_root() {
     local win_docs_win=""
@@ -81,12 +86,156 @@ else
     rm -rf "$dest/.pio"
 fi
 
-firmware="$src_dir/.pio/build/$board/firmware.bin"
+build_out="$src_dir/.pio/build/$board"
+firmware="$build_out/firmware.bin"
 if [[ -f "$firmware" ]]; then
     cp "$firmware" "$dest/firmware.bin"
 fi
 
+# OTA key for deploy.bat (CRLF so Windows can read it with set /p).
+key_src=""
+if [[ -f "$src_dir/key.txt" ]]; then
+    key_src="$src_dir/key.txt"
+elif [[ -f "$src_dir/../key.txt" ]]; then
+    key_src="$src_dir/../key.txt"
+fi
+if [[ -n "$key_src" ]]; then
+    key_val=$(tail -n1 "$key_src" 2>/dev/null | tr -d '\r\n')
+    if [[ -n "$key_val" ]]; then
+        printf '%s\r\n' "$key_val" > "$dest/key.txt"
+    fi
+fi
+
+# Node IP for the OTA deploy script: explicit argument, env override, or the
+# same MQTT lookup a normal deploy does.
+node_ip="$node_ip_arg"
+if [[ -z "$node_ip" ]]; then
+    node_ip="${IOTEMPOWER_EXPORT_NODE_IP:-}"
+fi
+if [[ -z "$node_ip" ]] && command -v get_ip >/dev/null 2>&1 && \
+        { [[ -f "$src_dir/../node.conf" ]] || [[ -f "node.conf" ]]; }; then
+    node_ip=$(get_ip "$node_name" 2>/dev/null || true)
+fi
+node_ip=$(printf '%s' "$node_ip" | tr -d '[:space:]')
+ota_host_port="${IOTEMPOWER_OTA_PORT:-8266}"
+ota_host_ip="${IOTEMPOWER_OTA_HOST_IP:-}"
+
+find_boot_app0() {
+    local core="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}"
+    local cand
+    for cand in \
+        "$core/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin" \
+        "$core/packages-pioarduino/framework-arduinoespressif32/tools/partitions/boot_app0.bin"; do
+        if [[ -f "$cand" ]]; then
+            echo "$cand"
+            return 0
+        fi
+    done
+    cand=$(find "$core" -maxdepth 6 \
+        -path '*/framework-arduinoespressif32*/tools/partitions/boot_app0.bin' \
+        2>/dev/null | head -n 1)
+    [[ -n "$cand" ]] || return 1
+    echo "$cand"
+}
+
+chip_name_from_id() {
+    case "$1" in
+        0) echo esp32 ;;
+        2) echo esp32s2 ;;
+        5) echo esp32c3 ;;
+        9) echo esp32s3 ;;
+        12) echo esp32c2 ;;
+        13) echo esp32c6 ;;
+        16) echo esp32h2 ;;
+        18) echo esp32p4 ;;
+        20) echo esp32c61 ;;
+        23) echo esp32c5 ;;
+        25) echo esp32h21 ;;
+        28) echo esp32h4 ;;
+        *) return 1 ;;
+    esac
+}
+
+chip=""
+images=""
+bootloader_offset=""
+if [[ -f "$build_out/bootloader.bin" ]]; then
+    cp "$build_out/bootloader.bin" "$dest/bootloader.bin"
+    if [[ -f "$build_out/partitions.bin" ]]; then
+        cp "$build_out/partitions.bin" "$dest/partitions.bin"
+    fi
+    if boot_app0_src=$(find_boot_app0); then
+        cp "$boot_app0_src" "$dest/boot_app0.bin"
+    fi
+    chip_id=""
+    if [[ -f "$firmware" ]]; then
+        chip_id=$(od -An -tu1 -j12 -N1 "$firmware" 2>/dev/null | tr -d ' \n')
+    fi
+    chip=$(chip_name_from_id "$chip_id") || {
+        echo "Unknown ESP chip id '$chip_id' in $firmware." 1>&2
+        exit 1
+    }
+    case "$chip" in
+        esp32|esp32s2) bootloader_offset="0x1000" ;;
+        *) bootloader_offset="0x0" ;;
+    esac
+    images="$bootloader_offset bootloader.bin"
+    [[ -f "$dest/partitions.bin" ]] && images="$images 0x8000 partitions.bin"
+    [[ -f "$dest/boot_app0.bin" ]] && images="$images 0xe000 boot_app0.bin"
+    [[ -f "$dest/firmware.bin" ]] && images="$images 0x10000 firmware.bin"
+    if [[ ! -f "$dest/firmware.bin" ]]; then
+        echo "Warning: firmware.bin not found in $build_out." 1>&2
+    fi
+else
+    chip="esp8266"
+    images="0x0 firmware.bin"
+fi
+
 write_flash_bat() {
+    local target="$1"
+    local chip="$2"
+    local images="$3"
+    {
+        printf '@echo off\r\n'
+        printf 'setlocal\r\n'
+        printf 'set "PORT=%%~1"\r\n'
+        printf 'set "TOOL="\r\n'
+        printf 'set "PY="\r\n'
+        printf 'where esptool >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 set "TOOL=esptool"\r\n'
+        printf 'if defined TOOL goto run\r\n'
+        printf 'if not exist "%%USERPROFILE%%\\.platformio\\penv\\Scripts\\python.exe" goto missing\r\n'
+        printf 'if not exist "%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy\\esptool.py" goto missing\r\n'
+        printf 'set "PY=%%USERPROFILE%%\\.platformio\\penv\\Scripts\\python.exe"\r\n'
+        printf 'set "TOOL=%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy\\esptool.py"\r\n'
+        printf ':run\r\n'
+        printf 'if not exist "firmware.bin" (\r\n'
+        printf '  echo firmware.bin is missing in this folder.\r\n'
+        printf '  pause\r\n'
+        printf '  exit /b 1\r\n'
+        printf ')\r\n'
+        printf 'set "PORT_ARG="\r\n'
+        printf 'if not "%%PORT%%"=="" set "PORT_ARG=--port %%PORT%%"\r\n'
+        printf 'if defined PY (\r\n'
+        printf '  "%%PY%%" "%%TOOL%%" --chip %s %%PORT_ARG%% --baud 460800 --before default_reset --after hard_reset write_flash -z %s\r\n' "$chip" "$images"
+        printf ') else (\r\n'
+        printf '  "%%TOOL%%" --chip %s %%PORT_ARG%% --baud 460800 --before default_reset --after hard_reset write_flash -z %s\r\n' "$chip" "$images"
+        printf ')\r\n'
+        printf 'set "RC=%%ERRORLEVEL%%"\r\n'
+        printf 'if not "%%RC%%"=="0" echo Flashing failed with exit code %%RC%%.\r\n'
+        printf 'pause\r\n'
+        printf 'exit /b %%RC%%\r\n'
+        printf ':missing\r\n'
+        printf 'echo esptool was not found.\r\n'
+        printf 'echo Install PlatformIO ^(it bundles esptool^) or run: pip install esptool\r\n'
+        printf 'pause\r\n'
+        printf 'exit /b 1\r\n'
+    } > "$target"
+}
+
+write_flash_bat "$dest/flash.bat" "$chip" "$images"
+
+write_serial_bat() {
     local target="$1"
     local b="$2"
     {
@@ -110,7 +259,88 @@ write_flash_bat() {
     } > "$target"
 }
 
-write_flash_bat "$dest/flash.bat" "$board"
+write_serial_bat "$dest/deploy_serial.bat" "$board"
+
+write_ota_bat() {
+    local target="$1"
+    local ip="$2"
+    local host_port="$3"
+    local host_ip="$4"
+    {
+        printf '@echo off\r\n'
+        printf 'setlocal\r\n'
+        printf 'set "IP=%%~1"\r\n'
+        if [[ -n "$ip" ]]; then
+            printf 'if "%%IP%%"=="" set "IP=%s"\r\n' "$ip"
+        fi
+        printf 'if "%%IP%%"=="" (\r\n'
+        printf '  echo No node IP is configured. Pass it as the first argument:\r\n'
+        printf '  echo   deploy.bat 192.168.1.50\r\n'
+        printf '  pause\r\n'
+        printf '  exit /b 1\r\n'
+        printf ')\r\n'
+        printf 'if not exist "firmware.bin" (\r\n'
+        printf '  echo firmware.bin is missing in this folder.\r\n'
+        printf '  pause\r\n'
+        printf '  exit /b 1\r\n'
+        printf ')\r\n'
+        printf 'if not exist "key.txt" (\r\n'
+        printf '  echo key.txt is missing in this folder.\r\n'
+        printf '  pause\r\n'
+        printf '  exit /b 1\r\n'
+        printf ')\r\n'
+        printf 'set /p KEY=<key.txt\r\n'
+        printf 'set "PY="\r\n'
+        printf 'if exist "%%USERPROFILE%%\\.platformio\\penv\\Scripts\\python.exe" set "PY=%%USERPROFILE%%\\.platformio\\penv\\Scripts\\python.exe"\r\n'
+        printf 'if defined PY goto have_py\r\n'
+        printf 'where python >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 set "PY=python"\r\n'
+        printf 'if defined PY goto have_py\r\n'
+        printf 'where py >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 set "PY=py"\r\n'
+        printf ':have_py\r\n'
+        printf 'if not defined PY (\r\n'
+        printf '  echo Python was not found. Install PlatformIO or Python.\r\n'
+        printf '  pause\r\n'
+        printf '  exit /b 1\r\n'
+        printf ')\r\n'
+        printf 'set "ESPOTA="\r\n'
+        printf 'if exist "%%USERPROFILE%%\\.platformio\\packages\\framework-arduinoespressif8266\\tools\\espota.py" set "ESPOTA=%%USERPROFILE%%\\.platformio\\packages\\framework-arduinoespressif8266\\tools\\espota.py"\r\n'
+        printf 'if not defined ESPOTA if exist "%%USERPROFILE%%\\.platformio\\packages\\framework-arduinoespressif32\\tools\\espota.py" set "ESPOTA=%%USERPROFILE%%\\.platformio\\packages\\framework-arduinoespressif32\\tools\\espota.py"\r\n'
+        printf 'if not defined ESPOTA if exist "%%USERPROFILE%%\\.platformio\\packages-pioarduino\\framework-arduinoespressif32\\tools\\espota.py" set "ESPOTA=%%USERPROFILE%%\\.platformio\\packages-pioarduino\\framework-arduinoespressif32\\tools\\espota.py"\r\n'
+        printf 'if not defined ESPOTA (\r\n'
+        printf '  echo espota.py was not found. Install PlatformIO.\r\n'
+        printf '  pause\r\n'
+        printf '  exit /b 1\r\n'
+        printf ')\r\n'
+        printf 'set "HOST_ARG="\r\n'
+        if [[ -n "$host_ip" ]]; then
+            printf 'set "HOST_ARG=-I %s"\r\n' "$host_ip"
+        fi
+        printf 'set "TRY=1"\r\n'
+        printf ':trying\r\n'
+        printf 'echo Deploying to %%IP%% ^(try %%TRY%%/3^)...\r\n'
+        printf '"%%PY%%" "%%ESPOTA%%" --progress -a "%%KEY%%" --port=8266 --host_port=%s %%HOST_ARG%% --ip="%%IP%%" --file="firmware.bin"\r\n' "$host_port"
+        printf 'if not errorlevel 1 goto success\r\n'
+        printf 'echo.\r\n'
+        printf 'echo Upload try %%TRY%%/3 failed.\r\n'
+        printf 'if %%TRY%% GEQ 3 goto failed\r\n'
+        printf 'set /a TRY+=1\r\n'
+        printf 'echo Trying again in 15s ^(press ctrl-c to interrupt^).\r\n'
+        printf 'timeout /t 15 /nobreak >nul\r\n'
+        printf 'goto trying\r\n'
+        printf ':success\r\n'
+        printf 'echo OTA deploy finished.\r\n'
+        printf 'pause\r\n'
+        printf 'exit /b 0\r\n'
+        printf ':failed\r\n'
+        printf 'echo Upload ultimately failed after 3 tries.\r\n'
+        printf 'pause\r\n'
+        printf 'exit /b 1\r\n'
+    } > "$target"
+}
+
+write_ota_bat "$dest/deploy.bat" "$node_ip" "$ota_host_port" "$ota_host_ip"
 
 cat > "$dest/README.txt" << EOF
 IoTempower Windows flash folder
@@ -118,26 +348,41 @@ IoTempower Windows flash folder
 
 Node: $node_name
 Board: $board
+Chip: $chip
 Exported (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 This is a copy of the node build folder with all symlinks resolved. It
-contains the generated node configuration, including WiFi credentials and the
-OTA key hash, so keep this folder private.
+contains the generated node configuration, WiFi credentials, key.txt, and the
+OTA key, so keep this folder private.
 
-Flash over USB from Windows:
+Scripts in this folder:
 
-1. Install PlatformIO on Windows: the PlatformIO IDE extension in VS Code, or
-   PlatformIO Core: https://docs.platformio.org/en/latest/core/installation/
-2. Connect the board with a USB cable.
-3. Run flash.bat in this folder. It runs:
-     pio run -e $board -t upload
-   If the port is not detected, pass it:
-     flash.bat --upload-port COM3
+  flash.bat [COMx]
+    Flash over USB from Windows using esptool on the already compiled
+    binaries. No compilation. Install esptool (pip install esptool) or
+    PlatformIO (which bundles esptool) under %USERPROFILE%\.platformio.
 
-The first build on Windows may download the PlatformIO platform and libraries.
+  deploy_serial.bat [--upload-port COMx]
+    Compile and upload over USB with PlatformIO on Windows (the former
+    flash.bat). Needs PlatformIO with the node's libraries and platform.
 
-firmware.bin is the already compiled image (if present). You can also flash it
-with esptool.py.
+  deploy.bat [node-ip]
+    OTA deploy with espota.py from PlatformIO, like a normal deploy.
+EOF
+if [[ -n "$node_ip" ]]; then
+cat >> "$dest/README.txt" << EOF
+    Preconfigured with node IP $node_ip.
+EOF
+else
+cat >> "$dest/README.txt" << EOF
+    No node IP was found during export; pass it or set it via the command:
+      deploy.bat 192.168.1.50
+EOF
+fi
+cat >> "$dest/README.txt" << EOF
+
+Images written by flash.bat:
+   $images
 EOF
 
 win_dest=""
@@ -149,4 +394,4 @@ echo "Exported build for '$node_name' to: $dest"
 if [[ -n "$win_dest" ]]; then
     echo "Windows path: $win_dest"
 fi
-echo "On Windows, run flash.bat in that folder (or: pio run -e $board -t upload)."
+echo "On Windows, run flash.bat (USB esptool), deploy_serial.bat (USB PlatformIO), or deploy.bat (OTA) in that folder."

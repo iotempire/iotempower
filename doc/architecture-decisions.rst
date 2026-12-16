@@ -15,12 +15,20 @@ Windows cannot follow across the WSL filesystem.
 Decision: ``deploy windows [dest-root]`` compiles the node, copies the build
 with symlinks resolved to
 ``%USERPROFILE%\Documents\iotempower-flash\<node>`` (override with
-``IOTEMPOWER_WINDOWS_FLASH_DIR``), excludes ``.pio``, copies the compiled
-``firmware.bin``, and writes ``flash.bat`` plus a README. ``flash.bat`` runs
-``pio run -e <board> -t upload`` with Windows PlatformIO.
-Consequences: Serial flashing is possible without USB passthrough into WSL.
-The exported folder contains WiFi credentials and the OTA key hash, so it is
-not shared. Without ``.pio`` the Windows PlatformIO run recompiles.
+``IOTEMPOWER_WINDOWS_FLASH_DIR``), excludes ``.pio``, exports ``firmware.bin``
+and for ESP32 the ``bootloader.bin``, ``partitions.bin``, and ``boot_app0.bin``
+images, copies ``key.txt``, and writes a README plus three scripts:
+``flash.bat`` flashes the prebuilt images over USB with esptool (from PATH or
+the copy bundled with PlatformIO); ``deploy_serial.bat`` keeps the former
+PlatformIO compile-and-upload flow; ``deploy.bat`` runs ``espota.py`` over OTA
+with the node IP resolved during export (the normal deploy lookup) and the
+OTA key from ``key.txt``. The chip name and bootloader offset are derived from
+the firmware image header.
+Consequences: Serial flashing and OTA deployment are possible without USB
+passthrough into WSL; the PlatformIO compile path stays available as a
+fallback. The exported folder contains WiFi credentials and the OTA key, so it
+is not shared. Windows serial flashing needs esptool (or PlatformIO, which
+bundles it); OTA deploy needs PlatformIO's ``espota.py`` and Python.
 Related: ``doc/deployment-process.rst``, ``bin/export_build_windows``,
 ``bin/deploy_single``.
 

@@ -42,7 +42,7 @@ Node and Firmware Workflow
    * - ``compile``
      - Compile firmware for the current node (or for all nodes below a system directory).
    * - ``deploy [node-address|compile|adopt|serial|windows]``
-     - Build and deploy firmware OTA, compile-only, flash serial/adopt targets, or export the build for PlatformIO on Windows (``deploy windows``).
+     - Build and deploy firmware OTA, compile-only, flash serial/adopt targets, or export the prebuilt images plus ``flash.bat`` (esptool), ``deploy_serial.bat`` (PlatformIO), and ``deploy.bat`` (espota OTA) for Windows (``deploy windows``).
    * - ``initialize serial [port] [force]``
      - Initialize/reflash a serially connected node (equivalent to ``deploy serial ...``).
    * - ``adopt <uiot-node-id>|serial [port] [force]``

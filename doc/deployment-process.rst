@@ -422,7 +422,7 @@ Deployment Methods:
 3. **Windows Serial Flashing from WSL**
 
    When WSL cannot see the serial port, compile in WSL and export the build
-   to a Windows folder, then upload from PlatformIO on Windows:
+   to a Windows folder, then flash the already compiled binaries from Windows:
 
    .. code-block:: bash
 
@@ -430,12 +430,24 @@ Deployment Methods:
 
    This copies the prepared build directory with all symlinks resolved to
    ``%USERPROFILE%\Documents\iotempower-flash\<node>`` (override the root
-   with ``IOTEMPOWER_WINDOWS_FLASH_DIR`` or pass a destination root) and
-   writes ``flash.bat`` and ``README.txt``. In Windows, run ``flash.bat`` in
-   that folder, or run ``pio run -e <board> -t upload`` (add
-   ``--upload-port COMx`` if needed). The exported folder also contains the
-   compiled ``firmware.bin`` and the node's WiFi/OTA configuration, so keep it
-   private.
+   with ``IOTEMPOWER_WINDOWS_FLASH_DIR`` or pass a destination root), exports
+   the compiled ``firmware.bin`` plus, for ESP32 boards, ``bootloader.bin``,
+   ``partitions.bin``, and ``boot_app0.bin``, copies ``key.txt``, and writes a
+   README plus three scripts:
+
+   - ``flash.bat [COMx]`` writes the prebuilt images over USB with esptool;
+     it does not compile. It uses ``esptool`` from PATH if present, otherwise
+     the esptool bundled with PlatformIO under ``%USERPROFILE%\.platformio``.
+   - ``deploy_serial.bat [--upload-port COMx]`` is the former ``flash.bat``:
+     it runs ``pio run -e <board> -t upload`` with Windows PlatformIO,
+     compiling first.
+   - ``deploy.bat [node-ip]`` sends ``firmware.bin`` over OTA with
+     ``espota.py``, like a normal ``deploy``. If the node IP was found during
+     export (through the same MQTT lookup a normal deploy uses), it is
+     preconfigured; otherwise pass the IP as the first argument.
+
+   The exported folder contains the node's WiFi/OTA configuration and
+   ``key.txt``, so keep it private.
 
 4. **Adoption Mode**
    
