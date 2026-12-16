@@ -13,6 +13,8 @@ Options:
   --print         Show what would be changed.
   --no-mirror     Do not change .wslconfig.
   --no-firewall   Do not add firewall rules.
+  --restart       Restart WSL after applying (closes all WSL sessions).
+  --no-restart    Do not offer a restart.
 With no part selected, both are applied.
 EOF
 }
@@ -27,6 +29,19 @@ is_wsl2() {
 mirror=1
 firewall=1
 print_only=0
+restart=""
+
+restart_wsl() {
+    echo "Restarting WSL to activate mirrored networking..."
+    # Detach wsl --shutdown so this shell can flush output and clean up its
+    # temporary script before WSL tears the distro down.
+    if [[ "$ps_exe" == *.exe ]]; then
+        "$ps_exe" -NoProfile -Command "Start-Process wsl.exe -ArgumentList '--shutdown' -WindowStyle Hidden" >/dev/null 2>&1 || true
+    else
+        wsl.exe --shutdown >/dev/null 2>&1 || true
+    fi
+    echo "WSL is shutting down; reopen your WSL terminal to continue."
+}
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -48,6 +63,12 @@ while [[ $# -gt 0 ]]; do
             ;;
         --print|--dry-run|--show)
             print_only=1
+            ;;
+        --restart)
+            restart=1
+            ;;
+        --no-restart)
+            restart=0
             ;;
         *)
             echo "Unknown option: $1" 1>&2
@@ -118,23 +139,23 @@ ps_args=(-NoProfile -ExecutionPolicy Bypass -File "$script_arg")
 
 if [[ $print_only -eq 1 || $firewall -eq 0 ]]; then
     "$ps_exe" "${ps_args[@]}"
-    exit $?
-fi
+    status=$?
+else
+    [[ -n "$log_win" ]] && ps_args+=(-LogPath "$log_win")
 
-[[ -n "$log_win" ]] && ps_args+=(-LogPath "$log_win")
+    arg_list=""
+    for a in "${ps_args[@]}"; do
+        a_escaped=${a//\'/\'\'}
+        arg_list+="${arg_list:+,}'$a_escaped'"
+    done
+    elev_cmd="\$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @($arg_list); exit \$p.ExitCode"
+    "$ps_exe" -NoProfile -Command "\$ErrorActionPreference = 'Stop'; $elev_cmd"
+    status=$?
 
-arg_list=""
-for a in "${ps_args[@]}"; do
-    a_escaped=${a//\'/\'\'}
-    arg_list+="${arg_list:+,}'$a_escaped'"
-done
-elev_cmd="\$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @($arg_list); exit \$p.ExitCode"
-"$ps_exe" -NoProfile -Command "\$ErrorActionPreference = 'Stop'; $elev_cmd"
-status=$?
-
-if [[ -n "$log_win" && -n "$win_temp_wsl" && -f "$win_temp_wsl/iotempower-wsl-setup.log" ]]; then
-    cat "$win_temp_wsl/iotempower-wsl-setup.log"
-    rm -f "$win_temp_wsl/iotempower-wsl-setup.log"
+    if [[ -n "$log_win" && -n "$win_temp_wsl" && -f "$win_temp_wsl/iotempower-wsl-setup.log" ]]; then
+        cat "$win_temp_wsl/iotempower-wsl-setup.log"
+        rm -f "$win_temp_wsl/iotempower-wsl-setup.log"
+    fi
 fi
 
 if [[ $status -ne 0 ]]; then
@@ -142,4 +163,28 @@ if [[ $status -ne 0 ]]; then
     exit $status
 fi
 
-echo "Run 'wsl --shutdown' in Windows PowerShell, then reopen WSL to apply mirrored networking."
+# Mirrored networking only takes effect after a full WSL restart.
+if [[ $print_only -eq 1 || $mirror -eq 0 ]]; then
+    exit 0
+fi
+
+if [[ "$restart" == "" ]]; then
+    if [[ -t 0 && "${IOTEMPOWER_NO_PROMPT:-}" != "1" ]]; then
+        printf 'Restart WSL now to activate mirrored networking? This closes all WSL sessions. (y/N) '
+        reply=""
+        read -r reply || true
+        case "$reply" in
+            y|Y) restart=1 ;;
+            *) restart=0 ;;
+        esac
+    else
+        restart=0
+    fi
+fi
+
+if [[ "$restart" == 1 ]]; then
+    restart_wsl
+else
+    echo "Run 'wsl --shutdown' in Windows PowerShell, then reopen WSL to apply mirrored networking."
+fi
+exit 0

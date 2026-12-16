@@ -142,8 +142,10 @@ offers to apply the steps below; you can also run ``iot wsl_setup`` later
 (``iot wsl_setup --print`` previews the changes). It sets
 ``networkingMode=mirrored`` and ``firewall=true`` in ``%UserProfile%\.wslconfig``
 and adds the firewall rules through an elevated PowerShell (accept the UAC
-prompt). Use ``iot install --wsl-setup`` to run it without a prompt. Restart
-WSL with ``wsl --shutdown`` afterwards.
+prompt). Use ``iot install --wsl-setup`` to run it without a prompt. Both the
+installer and ``iot wsl_setup`` offer to restart WSL afterwards; you can also run
+``wsl --shutdown`` manually. Pass ``--restart`` to restart without a prompt or
+``--no-restart`` to skip the offer.
 
 Manual steps:
 
