@@ -113,7 +113,9 @@ external serial bridge), skip this step. On WSL2, usbipd-win is still the
 supported path.
 
 If WSL cannot access the serial port, use ``deploy windows`` to compile in WSL
-and copy the build to a Windows folder for PlatformIO; see
+and copy the prebuilt images plus ``flash.bat``, ``deploy_serial.bat``, and
+``deploy.bat`` to a Windows folder (USB flashing with esptool or PlatformIO,
+or OTA with espota); see
 `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
 
 For a graphical device manager, install **WSL USB GUI** from
