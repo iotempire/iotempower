@@ -42,6 +42,8 @@ Currently the following microcontroller boards are supported:
     - esp32_c6_devkitm_1 (ESP32-C6)
     - M5StickC, M5StickC Plus, M5StickC Plus2, M5StickS3
     - M5Stack AtomS3 Lite, M5Stack NanoC6
+    - M5Stack Core Basic (``m5core_basic``), M5Stack Core Fire (``m5core_fire``,
+      the microphone is not supported yet)
 
 See the `Examples Reference <projects_help/projects.rst>`_ for board-specific
 pages and wiring notes.

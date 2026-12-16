@@ -37,19 +37,19 @@ jobs:
 
       - name: Setup IoTempower environment
         run: |
-          # Create the directory structure as expected by curl_install_docker
           mkdir -p ~/iot-container
-          # Copy current repository (branch being tested) to the expected location
           cp -r . ~/iot-container/repo
-          # Create symlink as expected by the installer
-          ln -s ~/iot-container/repo ~/iot
 
       - name: Run compilation tests
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BOARDS: ${{ github.event.inputs.boards }}
+          INPUT_DEVICES: ${{ github.event.inputs.devices }}
         run: |
           # Determine which boards and devices to test
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            BOARDS="${{ github.event.inputs.boards }}"
-            DEVICES="${{ github.event.inputs.devices }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            BOARDS="$INPUT_BOARDS"
+            DEVICES="$INPUT_DEVICES"
           else
             # Default for PR tests - include one M5 board and the new devices
             BOARDS="wemos_d1_mini,esp32minikit,m5sticks3"
@@ -59,8 +59,9 @@ jobs:
           echo "Testing boards: $BOARDS"
           echo "Testing devices: $DEVICES"
 
-          # Run tests using the recommended approach - this will skip repo clone since ~/iot exists
-          IOTEMPOWER_REPO=~/iot bash ~/iot/bin/curl_install_docker test compilation --boards=$BOARDS --devices=$DEVICES
+          docker run --rm --entrypoint bash \
+            -v "$HOME/iot-container:/iot/data" -w /iot/data/repo \
+            ulno/iotempower run test compilation "--boards=$BOARDS" "--devices=$DEVICES"
 
       - name: Upload test results
         uses: actions/upload-artifact@v4

@@ -67,6 +67,7 @@ This document describes the GitHub Actions workflows available for continuous in
 
 ### Docker-based Testing
 All workflows use the pre-built `ulno/iotempower` Docker image for consistent testing environments.
+Compilation Tests runs the checked-out repository in a one-shot container without publishing host ports.
 
 ### Test Infrastructure
 - Based on existing `bin/iot_test` script
@@ -89,7 +90,7 @@ All workflows use the pre-built `ulno/iotempower` Docker image for consistent te
 docker pull ulno/iotempower
 mkdir -p /tmp/iot-container
 cp -r . /tmp/iot-container/repo
-docker run --rm -v /tmp/iot-container:/iot/data ulno/iotempower iot test compile --boards=wemos_d1_mini --devices=input,output
+docker run --rm --entrypoint bash -v /tmp/iot-container:/iot/data -w /iot/data/repo ulno/iotempower run test compile --boards=wemos_d1_mini --devices=input,output
 
 # Using local environment (requires IoTempower setup)
 iot test compile --boards=wemos_d1_mini --devices=input,output

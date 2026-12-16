@@ -15,6 +15,11 @@
     // plus2 drivers can be reused by mapping StickCP2 to M5.
     #include <M5Unified.h>
     #define StickCP2 M5
+#elif defined(ENV_M5CORE_BASIC) || defined(ENV_M5CORE_FIRE)
+    // M5Stack Core Basic/Fire (node types m5core_basic, m5core_fire), same
+    // approach as for the StickS3: M5Unified + the m5stickc_plus2 drivers.
+    #include <M5Unified.h>
+    #define StickCP2 M5
 #endif
 
 #endif // _PLATFORM_INCLUDES_H_
