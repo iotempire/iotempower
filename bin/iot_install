@@ -180,6 +180,13 @@ function check_pi() {
   grep -q -i "raspberry" /proc/device-tree/model 2> /dev/null
 }
 
+function is_wsl2() {
+  grep -qi "WSL2" /proc/version 2>/dev/null && return 0
+  uname -r 2>/dev/null | grep -qi "WSL2" && return 0
+  [[ -n "${WSL_INTEROP:-}" ]] && grep -qi microsoft /proc/version 2>/dev/null && return 0
+  return 1
+}
+
 # make installers available in PATH
 export PATH="$IOTEMPOWER_ROOT/lib/iot_installs:$PATH"
 
@@ -202,6 +209,8 @@ help_string="Possible options:
 --cache: pre-fill cache to accelerate compilations
 --fix-serial: Fix/add serial port permissions for current user
 --fix-pi-wifi-ap: Fix Raspberry Pi wireless firmware for access point usage
+--wsl-setup: configure WSL2 (mirrored networking and OTA firewall rule)
+--no-wsl-setup: skip the WSL2 setup
 "
 if [[ "$@" == *help* ]]; then # overwrite if help was given
   set -- "-h"
@@ -248,6 +257,10 @@ while getopts ":h-:" opt; do
           fix_serial_permissions=1;;
         fix-pi-wifi-ap)
           fix_pi_wifi_ap=1;;
+        wsl-setup)
+          wsl_setup=1;;
+        no-wsl-setup)
+          wsl_setup=0;;
         *)
           echo_format "Invalid option: --${OPTARG}"
           exit 1;;
@@ -633,6 +646,30 @@ iot_doc make
 # add permissions to access serial port for current user
 if [[ "$fix_serial_permissions" == 1 ]]; then
   iot_add_serial_permissions
+fi
+
+# WSL2: offer mirrored networking and the OTA firewall rule.
+if [[ -z "$wsl_setup" ]]; then
+  if is_wsl2; then
+    if [[ -t 0 && "${IOTEMPOWER_NO_PROMPT:-}" != "1" ]]; then
+      echo_message_read_answer "Configure WSL2 for OTA (mirrored networking and TCP 8266 firewall rule)?" "y"
+      if [[ "$?" == 1 ]]; then
+        wsl_setup=1
+      else
+        wsl_setup=0
+      fi
+    else
+      wsl_setup=0
+      echo_format "WSL2 detected. Run 'iot wsl_setup' to enable OTA (mirrored networking and TCP 8266 firewall)."
+    fi
+  else
+    wsl_setup=0
+  fi
+fi
+
+if [[ "$wsl_setup" == 1 ]]; then
+  echo_format "Configuring WSL2."
+  bash "$IOTEMPOWER_ROOT/bin/iot_wsl_setup" || echo_format "WSL2 setup did not complete. Run 'iot wsl_setup' to retry."
 fi
 
 # Save the state

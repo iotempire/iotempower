@@ -112,6 +112,10 @@ If the board already appears without ``usbipd`` (for example on WSL1 or with an
 external serial bridge), skip this step. On WSL2, usbipd-win is still the
 supported path.
 
+If WSL cannot access the serial port, use ``deploy windows`` to compile in WSL
+and copy the build to a Windows folder for PlatformIO; see
+`Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
+
 For a graphical device manager, install **WSL USB GUI** from
 https://gitlab.com/alelec/wsl-usb-gui/-/releases and run
 **File -> udev: allow all** so devices get the ``dialout`` group.
@@ -133,7 +137,15 @@ hangs after ``Authenticating...OK`` when a firewall or WSL networking blocks it.
 
 WSL2's default NAT networking cannot receive this reverse connection: the node
 sees the Windows host address, not the WSL NAT address. Use mirrored networking
-(Windows 11 22H2 or later, WSL 2.0.9 or later):
+(Windows 11 22H2 or later, WSL 2.0.9 or later). On WSL2, ``iot install``
+offers to apply the steps below; you can also run ``iot wsl_setup`` later
+(``iot wsl_setup --print`` previews the changes). It sets
+``networkingMode=mirrored`` and ``firewall=true`` in ``%UserProfile%\.wslconfig``
+and adds the firewall rules through an elevated PowerShell (accept the UAC
+prompt). Use ``iot install --wsl-setup`` to run it without a prompt. Restart
+WSL with ``wsl --shutdown`` afterwards.
+
+Manual steps:
 
 1. Edit ``%UserProfile%\.wslconfig``:
 

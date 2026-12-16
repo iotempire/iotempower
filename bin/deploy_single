@@ -27,6 +27,8 @@ if [[ -e "node.conf" ]]; then  # started from node-directory
     key=""
     pio_upload="-t upload"
     adopt=""
+    windows_export=0
+    windows_dest=""
 
     platform_folder="$IOTEMPOWER_ROOT/lib/node_types/$board"
 
@@ -55,6 +57,11 @@ if [[ -e "node.conf" ]]; then  # started from node-directory
         echo "Trying to select serial port."
         port=$(find_esp_port "$2" $port_find_option)
         echo "Using $port."
+    elif [[ "$1" == "windows" ]]; then
+        echo "Just compiling and preparing a Windows flash folder."
+        pio_upload=""
+        windows_export=1
+        windows_dest="$2"
     else
         if [[ "$1" == adopt ]]; then # if we adopt, we have fixed values
             if [[ "$2" == serial ]]; then # adopt locally connected
@@ -171,6 +178,13 @@ if [[ -e "node.conf" ]]; then  # started from node-directory
             fi
             i=$(( $i + 1 ))
         done
+    fi
+
+    if [[ "$windows_export" == 1 ]]; then
+        bash "$IOTEMPOWER_ROOT/bin/export_build_windows" "$PWD" "$node_name" "$board" "$windows_dest" || {
+            echo "Exporting the build for Windows failed." 1>&2
+            exit 1
+        }
     fi
     echo "deploy successfully done."
 
