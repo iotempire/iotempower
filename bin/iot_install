@@ -648,7 +648,27 @@ if [[ "$fix_serial_permissions" == 1 ]]; then
   iot_add_serial_permissions
 fi
 
-# WSL2: offer mirrored networking and the OTA firewall rule.
+# Save the state
+iot_grun python3 "$IOTEMPOWER_ROOT"/utils/save_arguments_as_json.py --splitter '=' --path "$IOTEMPOWER_LOCAL"/installation_options.json \
+  core="$install_core" comp_env="$install_comp_env" \
+  node_red="$install_node_red" caddy="$install_caddy" \
+  mosquitto="$install_mqtt" \
+  fix_serial_permissions="$fix_serial_permissions" \
+  fix_pi_wifi_ap="$fix_pi_wifi_ap" \
+  convenience="$install_convenience" \
+  templates="$install_template" \
+  cache="$fill_cache"
+
+# TODO: uninstaller?
+# TODO: make test install specific
+
+# Testing the installation
+if ! iot_grun pytest "$IOTEMPOWER_ROOT"/tests/test_installations.py; then
+  exit 1
+fi
+
+# WSL2: offer mirrored networking and the OTA firewall rule. Keep this last:
+# accepting the restart prompt shuts down the current WSL session.
 if [[ -z "$wsl_setup" ]]; then
   if is_wsl2; then
     if [[ -t 0 && "${IOTEMPOWER_NO_PROMPT:-}" != "1" ]]; then
@@ -670,25 +690,6 @@ fi
 if [[ "$wsl_setup" == 1 ]]; then
   echo_format "Configuring WSL2."
   bash "$IOTEMPOWER_ROOT/bin/iot_wsl_setup" || echo_format "WSL2 setup did not complete. Run 'iot wsl_setup' to retry."
-fi
-
-# Save the state
-iot_grun python3 "$IOTEMPOWER_ROOT"/utils/save_arguments_as_json.py --splitter '=' --path "$IOTEMPOWER_LOCAL"/installation_options.json \
-  core="$install_core" comp_env="$install_comp_env" \
-  node_red="$install_node_red" caddy="$install_caddy" \
-  mosquitto="$install_mqtt" \
-  fix_serial_permissions="$fix_serial_permissions" \
-  fix_pi_wifi_ap="$fix_pi_wifi_ap" \
-  convenience="$install_convenience" \
-  templates="$install_template" \
-  cache="$fill_cache"
-
-# TODO: uninstaller?
-# TODO: make test install specific
-
-# Testing the installation
-if ! iot_grun pytest "$IOTEMPOWER_ROOT"/tests/test_installations.py; then
-  exit 1
 fi
 
 exit 0

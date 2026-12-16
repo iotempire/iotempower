@@ -37,9 +37,11 @@ into ``%USERPROFILE%\.wslconfig`` and adds idempotent firewall rules for TCP
 8266. ``iot_wsl_setup`` detects WSL2 and runs the script elevated through
 ``powershell.exe`` (UAC). ``iot install`` offers it on WSL2 and accepts
 ``--wsl-setup``/``--no-wsl-setup``.
-Consequences: One prompt and one UAC confirmation enable OTA on WSL2; the user
-still runs ``wsl --shutdown`` to activate mirrored networking and sets the
-WiFi profile to Private. The manual commands remain in the docs.
+Consequences: One prompt and one UAC confirmation enable OTA on WSL2. Both the
+installer and ``iot wsl_setup`` offer to restart WSL (``wsl --shutdown``) since
+mirrored networking activates only after a full restart; ``--restart`` and
+``--no-restart`` skip the prompt. The user still sets the WiFi profile to
+Private. The manual commands remain in the docs.
 Related: ADR-020, ``doc/installation.rst``, ``bin/iot_wsl_setup``.
 
 ADR-020: Pin the OTA reverse-connection port
