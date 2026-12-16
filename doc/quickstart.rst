@@ -309,6 +309,10 @@ Platform-Specific Serial Flashing
 
       deploy serial
 
+   If usbipd is not available, compile and export the build for Windows with
+   ``deploy windows`` and run ``flash.bat`` on Windows; see
+   `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
+
 5. For OTA, allow inbound TCP 8266 in the Windows/WSL firewall; see the OTA
    section in the `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
 

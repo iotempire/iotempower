@@ -230,6 +230,9 @@ First Deployment
    Use usbipd-win on Windows to attach the board to WSL (since usbipd-win 4.0
    no client tools are needed inside WSL). See the
    `Quickstart Guide <quickstart.rst#platform-specific-serial-flashing>`_.
+   If WSL cannot see the serial port, run ``deploy windows`` and then
+   ``flash.bat`` on Windows (see
+   `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_).
    For OTA, the node connects back to the gateway; allow inbound TCP 8266 in
    the Windows/WSL firewall. See the
    `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.

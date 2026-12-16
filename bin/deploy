@@ -5,6 +5,7 @@ Syntax: deploy [<node-address> [key]
                |compile
                |adopt <uiot-node-id-nL-mS>
                |[adopt] serial [port] [force]
+               |windows [dest-root]
                ]
 
 deploy must be called from a node directory (or one of its parent system
@@ -35,6 +36,11 @@ It will not work if no dongle is locally connected.
 The respective board has to be in configuration/adopt mode (this mode
 is usually triggered via pressing and releasing the flash key twice during
 its five second power-up phase).
+
+If windows is specified, the node is compiled and the build folder is copied
+with symlinks resolved to a Windows-accessible folder (default
+%USERPROFILE%\Documents\iotempower-flash\<node>) together with flash.bat.
+Run flash.bat in Windows to upload with PlatformIO.
 
 If deploy is called from a node's parent folder, it deploys all nodes in
 subdirectories of this parent folder.

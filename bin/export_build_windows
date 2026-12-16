@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+
+usage() {
+cat << EOF
+Syntax: export_build_windows <build-dir> <node-name> <board> [dest-root]
+
+Copy a prepared build directory to a Windows-accessible folder with all
+symlinks resolved, and write flash.bat and README.txt.
+
+The destination is <dest-root>/<node-name>. <dest-root> defaults to
+IOTEMPOWER_WINDOWS_FLASH_DIR, or else <Windows Documents>/iotempower-flash.
+EOF
+}
+
+if [[ $# -lt 3 || "$1" = "help" || "$1" = "-h" || "$1" = "--help" ]]; then
+    usage
+    exit 0
+fi
+
+src_dir="$1"
+node_name="$2"
+board="$3"
+dest_root_arg="${4:-}"
+
+windows_flash_root() {
+    local win_docs_win=""
+    if command -v powershell.exe >/dev/null 2>&1; then
+        win_docs_win=$(powershell.exe -NoProfile -Command "[Environment]::GetFolderPath('MyDocuments')" 2>/dev/null | tr -d '\r')
+    fi
+    if [[ -z "$win_docs_win" ]] && command -v cmd.exe >/dev/null 2>&1; then
+        local win_profile
+        win_profile=$(cmd.exe /c echo %USERPROFILE% 2>/dev/null | tr -d '\r')
+        if [[ -n "$win_profile" ]]; then
+            win_docs_win="${win_profile}\\Documents"
+        fi
+    fi
+    if [[ -z "$win_docs_win" ]]; then
+        return 1
+    fi
+    local docs_wsl
+    if command -v wslpath >/dev/null 2>&1; then
+        docs_wsl=$(wslpath -u "$win_docs_win" 2>/dev/null) || return 1
+    else
+        docs_wsl="$win_docs_win"
+    fi
+    docs_wsl="${docs_wsl%/}"
+    echo "$docs_wsl/iotempower-flash"
+}
+
+if [[ -n "$dest_root_arg" ]]; then
+    dest_root="$dest_root_arg"
+elif [[ -n "${IOTEMPOWER_WINDOWS_FLASH_DIR:-}" ]]; then
+    dest_root="$IOTEMPOWER_WINDOWS_FLASH_DIR"
+else
+    dest_root="$(windows_flash_root)" || {
+        echo "Could not locate the Windows Documents folder." 1>&2
+        echo "Set IOTEMPOWER_WINDOWS_FLASH_DIR to the target root." 1>&2
+        exit 1
+    }
+fi
+dest_root="${dest_root%/}"
+dest="$dest_root/$node_name"
+
+if [[ ! -d "$src_dir" ]]; then
+    echo "Build directory not found: $src_dir" 1>&2
+    exit 1
+fi
+if [[ -z "$dest" || "$dest" == "/" ]]; then
+    echo "Invalid destination: $dest" 1>&2
+    exit 1
+fi
+
+mkdir -p "$dest" || exit 1
+
+if command -v rsync >/dev/null 2>&1; then
+    # -L resolves symlinks; --delete-excluded removes a stale .pio folder.
+    rsync -rL --delete-excluded --exclude '.pio' "$src_dir/" "$dest/" || exit 1
+else
+    find "$dest" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+    cp -rL "$src_dir/." "$dest/" || exit 1
+    rm -rf "$dest/.pio"
+fi
+
+firmware="$src_dir/.pio/build/$board/firmware.bin"
+if [[ -f "$firmware" ]]; then
+    cp "$firmware" "$dest/firmware.bin"
+fi
+
+write_flash_bat() {
+    local target="$1"
+    local b="$2"
+    {
+        printf '@echo off\r\n'
+        printf 'setlocal\r\n'
+        printf 'set "board=%s"\r\n' "$b"
+        printf 'set "PIO=pio"\r\n'
+        printf 'where pio >nul 2>nul\r\n'
+        printf 'if errorlevel 1 (\r\n'
+        printf '  if exist "%%USERPROFILE%%\\.platformio\\penv\\Scripts\\pio.exe" (\r\n'
+        printf '    set "PIO=%%USERPROFILE%%\\.platformio\\penv\\Scripts\\pio.exe"\r\n'
+        printf '  ) else (\r\n'
+        printf '    echo PlatformIO ^(pio^) was not found in PATH.\r\n'
+        printf '    echo Install PlatformIO Core or the PlatformIO IDE extension in VS Code.\r\n'
+        printf '    pause\r\n'
+        printf '    exit /b 1\r\n'
+        printf '  )\r\n'
+        printf ')\r\n'
+        printf '"%%PIO%%" run -e %s -t upload %%*\r\n' "$b"
+        printf 'pause\r\n'
+    } > "$target"
+}
+
+write_flash_bat "$dest/flash.bat" "$board"
+
+cat > "$dest/README.txt" << EOF
+IoTempower Windows flash folder
+===============================
+
+Node: $node_name
+Board: $board
+Exported (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+This is a copy of the node build folder with all symlinks resolved. It
+contains the generated node configuration, including WiFi credentials and the
+OTA key hash, so keep this folder private.
+
+Flash over USB from Windows:
+
+1. Install PlatformIO on Windows: the PlatformIO IDE extension in VS Code, or
+   PlatformIO Core: https://docs.platformio.org/en/latest/core/installation/
+2. Connect the board with a USB cable.
+3. Run flash.bat in this folder. It runs:
+     pio run -e $board -t upload
+   If the port is not detected, pass it:
+     flash.bat --upload-port COM3
+
+The first build on Windows may download the PlatformIO platform and libraries.
+
+firmware.bin is the already compiled image (if present). You can also flash it
+with esptool.py.
+EOF
+
+win_dest=""
+if command -v wslpath >/dev/null 2>&1; then
+    win_dest=$(wslpath -w "$dest" 2>/dev/null || true)
+fi
+
+echo "Exported build for '$node_name' to: $dest"
+if [[ -n "$win_dest" ]]; then
+    echo "Windows path: $win_dest"
+fi
+echo "On Windows, run flash.bat in that folder (or: pio run -e $board -t upload)."

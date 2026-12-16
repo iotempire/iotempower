@@ -5,6 +5,43 @@ One record per decision, newest first. Status is ``accepted``,
 ``provisional``, or ``open``. A record explains why; the code and the task
 documentation explain how. Add a new record instead of rewriting an old one.
 
+ADR-022: Export the build for Windows serial flashing
+-----------------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: WSL2 may not have the serial board attached (usbipd unavailable), but
+Windows can flash it. The node build uses symlinks into the repository, which
+Windows cannot follow across the WSL filesystem.
+Decision: ``deploy windows [dest-root]`` compiles the node, copies the build
+with symlinks resolved to
+``%USERPROFILE%\Documents\iotempower-flash\<node>`` (override with
+``IOTEMPOWER_WINDOWS_FLASH_DIR``), excludes ``.pio``, copies the compiled
+``firmware.bin``, and writes ``flash.bat`` plus a README. ``flash.bat`` runs
+``pio run -e <board> -t upload`` with Windows PlatformIO.
+Consequences: Serial flashing is possible without USB passthrough into WSL.
+The exported folder contains WiFi credentials and the OTA key hash, so it is
+not shared. Without ``.pio`` the Windows PlatformIO run recompiles.
+Related: ``doc/deployment-process.rst``, ``bin/export_build_windows``,
+``bin/deploy_single``.
+
+ADR-021: WSL helper configures mirrored networking and the OTA firewall
+----------------------------------------------------------------------
+Status: provisional
+Date: 2026-12-13
+Context: OTA on WSL2 needs mirrored networking and inbound TCP 8266 allowed in
+Windows Firewall and the Hyper-V firewall. Doing this by hand from the docs is
+error-prone.
+Decision: Add ``bin/iot_wsl_setup`` and ``lib/iot_installs/wsl_setup.ps1``.
+The PowerShell script merges ``networkingMode=mirrored`` and ``firewall=true``
+into ``%USERPROFILE%\.wslconfig`` and adds idempotent firewall rules for TCP
+8266. ``iot_wsl_setup`` detects WSL2 and runs the script elevated through
+``powershell.exe`` (UAC). ``iot install`` offers it on WSL2 and accepts
+``--wsl-setup``/``--no-wsl-setup``.
+Consequences: One prompt and one UAC confirmation enable OTA on WSL2; the user
+still runs ``wsl --shutdown`` to activate mirrored networking and sets the
+WiFi profile to Private. The manual commands remain in the docs.
+Related: ADR-020, ``doc/installation.rst``, ``bin/iot_wsl_setup``.
+
 ADR-020: Pin the OTA reverse-connection port
 --------------------------------------------
 Status: provisional

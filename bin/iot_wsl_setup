@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+
+usage() {
+cat << EOF
+Syntax: iot_wsl_setup [--mirror] [--firewall] [--print]
+
+Configure WSL2 for IoTempower: enable mirrored networking and add the
+inbound TCP 8266 firewall rule for OTA uploads.
+
+Options:
+  --mirror        Update %USERPROFILE%\.wslconfig (networkingMode=mirrored).
+  --firewall      Add the Windows and WSL firewall rules (needs elevation).
+  --print         Show what would be changed.
+  --no-mirror     Do not change .wslconfig.
+  --no-firewall   Do not add firewall rules.
+With no part selected, both are applied.
+EOF
+}
+
+is_wsl2() {
+    grep -qi "WSL2" /proc/version 2>/dev/null && return 0
+    uname -r 2>/dev/null | grep -qi "WSL2" && return 0
+    [[ -n "${WSL_INTEROP:-}" ]] && grep -qi microsoft /proc/version 2>/dev/null && return 0
+    return 1
+}
+
+mirror=1
+firewall=1
+print_only=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        help|-h|--help)
+            usage
+            exit 0
+            ;;
+        --mirror)
+            mirror=1
+            ;;
+        --no-mirror)
+            mirror=0
+            ;;
+        --firewall)
+            firewall=1
+            ;;
+        --no-firewall)
+            firewall=0
+            ;;
+        --print|--dry-run|--show)
+            print_only=1
+            ;;
+        *)
+            echo "Unknown option: $1" 1>&2
+            usage
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+if [[ $mirror -eq 0 && $firewall -eq 0 ]]; then
+    echo "Nothing selected (both mirror and firewall disabled)." 1>&2
+    exit 1
+fi
+
+if ! is_wsl2; then
+    echo "Not running under WSL2; nothing to configure." 1>&2
+    exit 1
+fi
+
+ps_exe="${IOTEMPOWER_WSL_POWERSHELL:-}"
+if [[ -z "$ps_exe" ]]; then
+    for candidate in powershell.exe /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            ps_exe="$candidate"
+            break
+        fi
+    done
+fi
+if [[ -z "$ps_exe" ]]; then
+    echo "powershell.exe is not available from WSL. Enable Windows interop or follow the manual steps in doc/installation.rst." 1>&2
+    exit 1
+fi
+
+script="$IOTEMPOWER_ROOT/lib/iot_installs/wsl_setup.ps1"
+[[ -f "$script" ]] || { echo "WSL setup script not found: $script" 1>&2; exit 1; }
+
+win_temp_wsl=""
+temp_script_wsl=""
+log_win=""
+
+if [[ "$ps_exe" == *.exe ]]; then
+    win_temp_win=$("$ps_exe" -NoProfile -Command '[System.IO.Path]::GetTempPath()' 2>/dev/null | tr -d '\r')
+    if [[ -n "$win_temp_win" ]] && command -v wslpath >/dev/null 2>&1; then
+        win_temp_wsl=$(wslpath -u "$win_temp_win" 2>/dev/null || true)
+    fi
+    if [[ -n "$win_temp_wsl" && -d "$win_temp_wsl" ]]; then
+        temp_script_wsl="$win_temp_wsl/iotempower-wsl-setup.ps1"
+        cp "$script" "$temp_script_wsl" || { echo "Could not copy the setup script to the Windows temp folder." 1>&2; exit 1; }
+        log_win="${win_temp_win}iotempower-wsl-setup.log"
+        script_arg="${win_temp_win}iotempower-wsl-setup.ps1"
+    else
+        script_arg=$(wslpath -w "$script")
+    fi
+else
+    script_arg="$script"
+fi
+
+cleanup() {
+    [[ -n "$temp_script_wsl" ]] && rm -f "$temp_script_wsl"
+}
+trap cleanup EXIT
+
+ps_args=(-NoProfile -ExecutionPolicy Bypass -File "$script_arg")
+[[ $mirror -eq 0 ]] && ps_args+=(-NoMirror)
+[[ $firewall -eq 0 ]] && ps_args+=(-NoFirewall)
+[[ $print_only -eq 1 ]] && ps_args+=(-DryRun)
+
+if [[ $print_only -eq 1 || $firewall -eq 0 ]]; then
+    "$ps_exe" "${ps_args[@]}"
+    exit $?
+fi
+
+[[ -n "$log_win" ]] && ps_args+=(-LogPath "$log_win")
+
+arg_list=""
+for a in "${ps_args[@]}"; do
+    a_escaped=${a//\'/\'\'}
+    arg_list+="${arg_list:+,}'$a_escaped'"
+done
+elev_cmd="\$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @($arg_list); exit \$p.ExitCode"
+"$ps_exe" -NoProfile -Command "\$ErrorActionPreference = 'Stop'; $elev_cmd"
+status=$?
+
+if [[ -n "$log_win" && -n "$win_temp_wsl" && -f "$win_temp_wsl/iotempower-wsl-setup.log" ]]; then
+    cat "$win_temp_wsl/iotempower-wsl-setup.log"
+    rm -f "$win_temp_wsl/iotempower-wsl-setup.log"
+fi
+
+if [[ $status -ne 0 ]]; then
+    echo "WSL2 setup failed or the UAC prompt was cancelled." 1>&2
+    exit $status
+fi
+
+echo "Run 'wsl --shutdown' in Windows PowerShell, then reopen WSL to apply mirrored networking."

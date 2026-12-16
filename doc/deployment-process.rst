@@ -419,7 +419,25 @@ Deployment Methods:
       $ deploy serial usb0        # Specific port
       $ deploy serial usb0 force  # Skip dongle detection and overwrite potetially a dongle connected here
 
-3. **Adoption Mode**
+3. **Windows Serial Flashing from WSL**
+
+   When WSL cannot see the serial port, compile in WSL and export the build
+   to a Windows folder, then upload from PlatformIO on Windows:
+
+   .. code-block:: bash
+
+      $ deploy windows
+
+   This copies the prepared build directory with all symlinks resolved to
+   ``%USERPROFILE%\Documents\iotempower-flash\<node>`` (override the root
+   with ``IOTEMPOWER_WINDOWS_FLASH_DIR`` or pass a destination root) and
+   writes ``flash.bat`` and ``README.txt``. In Windows, run ``flash.bat`` in
+   that folder, or run ``pio run -e <board> -t upload`` (add
+   ``--upload-port COMx`` if needed). The exported folder also contains the
+   compiled ``firmware.bin`` and the node's WiFi/OTA configuration, so keep it
+   private.
+
+4. **Adoption Mode**
    
    For adopting pre-configured nodes:
    

@@ -41,8 +41,8 @@ Node and Firmware Workflow
      - Description
    * - ``compile``
      - Compile firmware for the current node (or for all nodes below a system directory).
-   * - ``deploy [node-address|compile|adopt|serial]``
-     - Build and deploy firmware OTA, compile-only, or flash serial/adopt targets.
+   * - ``deploy [node-address|compile|adopt|serial|windows]``
+     - Build and deploy firmware OTA, compile-only, flash serial/adopt targets, or export the build for PlatformIO on Windows (``deploy windows``).
    * - ``initialize serial [port] [force]``
      - Initialize/reflash a serially connected node (equivalent to ``deploy serial ...``).
    * - ``adopt <uiot-node-id>|serial [port] [force]``
@@ -123,6 +123,8 @@ Documentation, Testing, and Maintenance
       - Install or reinstall the IoTempower environment and dependencies.
    * - ``iot upgrade``
       - Update IoTempower from git, refresh scripts, and rebuild docs.
+   * - ``iot wsl_setup [--print]``
+      - Configure WSL2 for OTA: mirrored networking in ``.wslconfig`` and inbound TCP 8266 firewall rules.
    * - ``iot add_serial_permissions``
       - Add current user to a system serial-access group (for flashing/monitoring devices).
    * - ``update_cache``
