@@ -138,6 +138,35 @@ find_boot_app0() {
     echo "$cand"
 }
 
+# New PlatformIO tool-esptoolpy packages import intelhex unconditionally, but
+# the Windows package sometimes misses it. Bundle the pure-Python package so
+# flash.bat works without installing anything.
+find_intelhex() {
+    local core="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}"
+    local cand
+    for cand in \
+        "$core/packages/tool-esptoolpy/_contrib/intelhex" \
+        "$core/packages-pioarduino/tool-esptoolpy/_contrib/intelhex"; do
+        if [[ -f "$cand/__init__.py" ]]; then
+            echo "$cand"
+            return 0
+        fi
+    done
+    cand=$(find "$core" -maxdepth 6 -type d \
+        -path '*/tool-esptoolpy*/_contrib/intelhex' 2>/dev/null | head -n 1)
+    [[ -n "$cand" ]] || return 1
+    echo "$cand"
+}
+
+if intelhex_src=$(find_intelhex); then
+    mkdir -p "$dest/.esptool-deps/intelhex"
+    for f in __init__.py compat.py getsizeof.py __version__.py __main__.py; do
+        if [[ -f "$intelhex_src/$f" ]]; then
+            cp "$intelhex_src/$f" "$dest/.esptool-deps/intelhex/"
+        fi
+    done
+fi
+
 chip_name_from_id() {
     case "$1" in
         0) echo esp32 ;;
@@ -209,6 +238,22 @@ write_flash_bat() {
         printf 'set "PY=%%USERPROFILE%%\\.platformio\\penv\\Scripts\\python.exe"\r\n'
         printf 'set "TOOL=%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy\\esptool.py"\r\n'
         printf ':run\r\n'
+        printf 'if not exist ".esptool-deps" goto deps_ok\r\n'
+        printf 'if defined PYTHONPATH set "PYTHONPATH=%%CD%%\\.esptool-deps;%%PYTHONPATH%%"\r\n'
+        printf 'if not defined PYTHONPATH set "PYTHONPATH=%%CD%%\\.esptool-deps"\r\n'
+        printf ':deps_ok\r\n'
+        printf 'if not defined PY goto check_firmware\r\n'
+        printf '"%%PY%%" "%%TOOL%%" version >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 goto check_firmware\r\n'
+        printf 'echo esptool Python dependencies are missing; trying to install intelhex.\r\n'
+        printf '"%%PY%%" -m pip install --disable-pip-version-check --no-compile -t "%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy\\_contrib" "intelhex~=2.3.0"\r\n'
+        printf '"%%PY%%" "%%TOOL%%" version >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 goto check_firmware\r\n'
+        printf 'echo esptool still cannot start.\r\n'
+        printf 'echo Delete "%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy" or run: "%%PY%%" -m pip install intelhex\r\n'
+        printf 'pause\r\n'
+        printf 'exit /b 1\r\n'
+        printf ':check_firmware\r\n'
         printf 'if not exist "firmware.bin" (\r\n'
         printf '  echo firmware.bin is missing in this folder.\r\n'
         printf '  pause\r\n'
