@@ -93,18 +93,23 @@ bool Hcsr04::measure() {
     // down.
     if(triggered) {
         if(current - last_triggered >= _timeout_us) { // timed out -> reset
-            ulog(F("hcrs04 timeout %lu"), current);
+            ulog(F("hcrs04 timeout %lu echo=%d started=%d"), current,
+                 digitalRead(_echo_pin), echo_started ? 1 : 0);
             digitalWrite(_trigger_pin, 0); // set pin back to 0 (should already be)
             triggered = false;
             echo_started = false;
             measured = false;
         }
-    } else if(current - last_triggered >= _interval_us && !digitalRead(_echo_pin)) {
+    } else if(current - last_triggered >= _interval_us &&
+            (!digitalRead(_echo_pin) ||
+             current - last_triggered >= _timeout_us + _interval_us)) {
         // Do not retrigger while the module still holds ECHO high (busy or
-        // ring-down, especially on waterproof single-transducer modules).
+        // ring-down, especially on waterproof single-transducer modules). If
+        // ECHO stays high far longer than a measurement cycle, trigger anyway
+        // so a wiring/mode problem produces timeouts instead of silence.
         last_triggered = current;
         digitalWrite(_trigger_pin, 1); // start signal
-        delayMicroseconds(10); // HC-SR04 requires at least 10us high
+        delayMicroseconds(_trigger_pulse_us); // HC-SR04 requires at least 10us high
         digitalWrite(_trigger_pin, 0);
         triggered = true;
         echo_started = false;

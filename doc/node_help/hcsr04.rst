@@ -36,6 +36,10 @@ Parameters
   change those values after construction instead of passing them to the
   constructor.
 
+- ``.with_trigger_pulse_us(pulse_us)``: trigger pulse width, default 10us.
+  Some low-power waterproof modules need a longer pulse (about 1000-1200us)
+  to wake up. Only use that when the module is configured for that mode.
+
 - ``.with_precision(precision)``: can be used to only react for changes in
   measuring that are bigger or equal to this value
 
@@ -67,10 +71,26 @@ divider, do not connect it to 5V!
 Waterproof SR04-M2 / JSN-SR04T modules have a separate control board and
 probe. Check that the mode resistor leaves the module in trigger/echo (pulse
 width) mode rather than UART mode; in UART or low-power modes the board expects
-different signals and produces timeouts or random readings. They usually need
-5V supply, have a blind zone of about 20-30cm, and can keep ECHO high for
-40-60ms when there is no echo. Use a longer timeout and cycle time (see above)
-and keep the probe perpendicular to the surface.
+different signals and produces timeouts or random readings.
+
+**Pin labels on waterproof boards:** the control board is often labeled
+``RX`` and ``TX``. These names are from the module's UART perspective. In
+trigger/echo mode:
+
+- ``RX`` is the trigger input -> connect it to the ``trigger_pin`` (``TRIG``)
+- ``TX`` is the echo output -> connect it to the ``echo_pin`` (``ECHO``)
+
+Do not swap RX and TX when wiring the sensor as an HC-SR04 replacement.
+
+They usually need 5V supply, have a blind zone of about 20-30cm, and can keep
+ECHO high for 40-60ms when there is no echo. Use a longer timeout and cycle
+time (see above) and keep the probe perpendicular to the surface. The 5V ECHO
+output still needs a level divider when connected to a 3.3V board such as an
+ESP32 or ESP8266 (for example 1kOhm to the GPIO and 2kOhm to ground), and the
+sensor and microcontroller must share GND. When the module is powered from 5V,
+some clones also need a 5V-level trigger signal; a 3.3V GPIO may not reliably
+trigger them (use a level shifter or power the module from 3.3V if it is rated
+for 3.3V).
 
 If you want to know more about voltage dividers,
 check https://learn.sparkfun.com/tutorials/voltage-dividers.
