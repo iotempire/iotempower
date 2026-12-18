@@ -73,15 +73,17 @@ M5 boards.
 
 ## P2: sensor follow-ups
 
-- [ ] **Verify the waterproof SR04-M2 on the 5V Atom S3 test board.**
-      `hcsr04(distance, G6, G5, 80000, 100).with_precision(10)` currently
-      logs only timeouts with both RX/TX wiring orders. Use the new timeout
-      log fields (`echo=... started=...`) to see whether ECHO ever rises.
-      Test a plain HC-SR04 first on the same wiring, check the ECHO level
-      divider, 5V trigger threshold, and module mode/pot (not UART or
-      low-power mode). If it is a low-power variant, try
-      `.with_trigger_pulse_us(1200)`. Files:
-      `lib/node_types/esp/src/dev_distance_hcsr04.*`,
+- [ ] **Verify the waterproof SR04-M2 on the 5V Atom S3 test board
+      (parked 2026-12-18).** The plain HC-SR04 works with the updated
+      driver; the SR04-M2 still gets no echo on Atom S3 (G5=TRIG/RX,
+      G6=ECHO/TX through the 1k/2k divider, 5V supply). Diagnostics now log
+      `echo=... started=...` on timeout and support `.with_trigger_pulse_us()`,
+      `.with_trigger_active_low()`, `.with_timeout_us()`, and
+      `.with_interval_ms()`. Next: test a second module or separate clean 5V
+      supply with common GND, check the module RX idle level (active-low
+      clone?), ECHO pull-up (4.7k-10k to VCC), ECHO high level at the GPIO,
+      module mode/pot (not UART or low-power mode), and a hard target at
+      ~1m. Files: `lib/node_types/esp/src/dev_distance_hcsr04.*`,
       `doc/node_help/hcsr04.rst`.
 
 ## P2: M5Stack Core follow-ups

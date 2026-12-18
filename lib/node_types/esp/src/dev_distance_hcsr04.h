@@ -21,7 +21,8 @@
 class Hcsr04 : public Device {
     private:
         unsigned long _interval_us;
-        unsigned long _trigger_pulse_us = 10;
+        unsigned long _trigger_pulse_us = 20;
+        bool _trigger_active_low = false;
         unsigned int distance_buffer[IOTEMPOWER_HCSR04_BUFFER_SIZE];
         int distance_buffer_fill = 0;
         unsigned long distance_sum = 0;
@@ -56,6 +57,10 @@ class Hcsr04 : public Device {
         }
         Hcsr04& with_trigger_pulse_us(unsigned long pulse_us) {
             _trigger_pulse_us = pulse_us;
+            return *this;
+        }
+        Hcsr04& with_trigger_active_low(bool active_low = true) {
+            _trigger_active_low = active_low;
             return *this;
         }
         void start();

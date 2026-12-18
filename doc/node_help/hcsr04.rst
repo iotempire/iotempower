@@ -36,9 +36,16 @@ Parameters
   change those values after construction instead of passing them to the
   constructor.
 
-- ``.with_trigger_pulse_us(pulse_us)``: trigger pulse width, default 10us.
-  Some low-power waterproof modules need a longer pulse (about 1000-1200us)
-  to wake up. Only use that when the module is configured for that mode.
+- ``.with_trigger_pulse_us(pulse_us)``: trigger pulse width, default 20us.
+  Waterproof modules often need a bit more than the 10us HC-SR04 minimum.
+  Some low-power variants need a longer pulse (about 1000-1200us) to wake up.
+  Only use that when the module is configured for that mode.
+
+- ``.with_trigger_active_low()``: some JSN-SR04T-2.0 clones idle HIGH on the
+  trigger input and need a negative pulse instead of a positive one. If the
+  module LED never follows the trigger rate, measure the TRIG/RX pin without
+  the ESP attached: about 0V means the normal active-high mode; close to VCC
+  suggests trying this option.
 
 - ``.with_precision(precision)``: can be used to only react for changes in
   measuring that are bigger or equal to this value
@@ -91,6 +98,14 @@ sensor and microcontroller must share GND. When the module is powered from 5V,
 some clones also need a 5V-level trigger signal; a 3.3V GPIO may not reliably
 trigger them (use a level shifter or power the module from 3.3V if it is rated
 for 3.3V).
+
+If ECHO stays low or the readings are very unreliable, check these hardware
+points: most waterproof boards have an LED that flashes when a trigger is
+accepted (if it never flashes, TRIG is not reaching the module or the mode is
+wrong); the probe cable is seated; some clones want a 4.7k-10kOhm pull-up
+between ECHO and the supply; and the sensitivity trim pot needs a hard target
+at about 1m, not the 25cm blind zone. A plain HC-SR04 on the same pins is a
+quick way to rule out the driver or the GPIO.
 
 If you want to know more about voltage dividers,
 check https://learn.sparkfun.com/tutorials/voltage-dividers.

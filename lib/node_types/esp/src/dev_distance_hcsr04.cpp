@@ -33,8 +33,9 @@ Hcsr04::Hcsr04(const char* name, uint8_t trigger_pin, uint8_t echo_pin,
 
 void Hcsr04::start() {
     pinMode(_echo_pin, INPUT); // no pullup
+    digitalWrite(_trigger_pin, _trigger_active_low ? HIGH : LOW);
     pinMode(_trigger_pin, OUTPUT);
-    digitalWrite(_trigger_pin, 0);
+    digitalWrite(_trigger_pin, _trigger_active_low ? HIGH : LOW);
     triggered = false;
     echo_started = false;
     measured = false;
@@ -108,9 +109,9 @@ bool Hcsr04::measure() {
         // ECHO stays high far longer than a measurement cycle, trigger anyway
         // so a wiring/mode problem produces timeouts instead of silence.
         last_triggered = current;
-        digitalWrite(_trigger_pin, 1); // start signal
-        delayMicroseconds(_trigger_pulse_us); // HC-SR04 requires at least 10us high
-        digitalWrite(_trigger_pin, 0);
+        digitalWrite(_trigger_pin, _trigger_active_low ? LOW : HIGH); // start signal
+        delayMicroseconds(_trigger_pulse_us);
+        digitalWrite(_trigger_pin, _trigger_active_low ? HIGH : LOW);
         triggered = true;
         echo_started = false;
     }
