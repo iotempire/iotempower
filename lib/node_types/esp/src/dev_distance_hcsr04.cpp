@@ -20,10 +20,12 @@ void Hcsr04::echo_changed(void) {
     }
 }
 
-Hcsr04::Hcsr04(const char* name, uint8_t trigger_pin, uint8_t echo_pin)
+Hcsr04::Hcsr04(const char* name, uint8_t trigger_pin, uint8_t echo_pin,
+        unsigned long timeout_us, unsigned long interval_ms)
     : Device(name, 10000) {
     
     _timeout_us = timeout_us;
+    _interval_us = interval_ms * 1000UL;
     _echo_pin = echo_pin;
     _trigger_pin = trigger_pin;
     add_subdevice(new Subdevice());
@@ -36,7 +38,7 @@ void Hcsr04::start() {
     triggered = false;
     echo_started = false;
     measured = false;
-    last_triggered = micros()-(IOTEMPOWER_HCSR04_INTERVAL*1000);
+    last_triggered = micros()-_interval_us;
     delay(1);  // let port settle
     attachInterrupt(digitalPinToInterrupt(_echo_pin),
          [&] () { echo_changed(); }, CHANGE); 
@@ -97,7 +99,9 @@ bool Hcsr04::measure() {
             echo_started = false;
             measured = false;
         }
-    } else if(current - last_triggered >= IOTEMPOWER_HCSR04_INTERVAL*1000) {
+    } else if(current - last_triggered >= _interval_us && !digitalRead(_echo_pin)) {
+        // Do not retrigger while the module still holds ECHO high (busy or
+        // ring-down, especially on waterproof single-transducer modules).
         last_triggered = current;
         digitalWrite(_trigger_pin, 1); // start signal
         delayMicroseconds(10); // HC-SR04 requires at least 10us high
