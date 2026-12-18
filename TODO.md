@@ -71,6 +71,19 @@ M5 boards.
       definitions are in `lib/node_types/<board>/src/pins.h`; the docs should
       show the Grove, HAT, IR, and button pins.
 
+## P2: sensor follow-ups
+
+- [ ] **Verify the waterproof SR04-M2 on the 5V Atom S3 test board.**
+      `hcsr04(distance, G6, G5, 80000, 100).with_precision(10)` currently
+      logs only timeouts with both RX/TX wiring orders. Use the new timeout
+      log fields (`echo=... started=...`) to see whether ECHO ever rises.
+      Test a plain HC-SR04 first on the same wiring, check the ECHO level
+      divider, 5V trigger threshold, and module mode/pot (not UART or
+      low-power mode). If it is a low-power variant, try
+      `.with_trigger_pulse_us(1200)`. Files:
+      `lib/node_types/esp/src/dev_distance_hcsr04.*`,
+      `doc/node_help/hcsr04.rst`.
+
 ## P2: M5Stack Core follow-ups
 
 - [ ] **Support the M5Stack Fire microphone.** The analog mic on GPIO 34

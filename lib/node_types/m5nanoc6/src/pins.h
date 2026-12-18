@@ -19,10 +19,16 @@
 
 #define IR 3 // IR transmitter led
 
-// Grove port (HY2.0-4P): yellow = G2, white = G1
+// Grove port (HY2.0-4P): yellow = G2 (SDA), white = G1 (SCL)
 // used as default i2c bus
-#define SDA 2
-#define SCL 1
+#define G1 1
+#define G2 2
+#define GROVE1 G1  // white / SCL
+#define GROVE2 G2  // yellow / SDA
+#define GROVEW GROVE1  // white wire or pin
+#define GROVEY GROVE2  // yellow wire or pin
+#define SDA G2
+#define SCL G1
 
 // G1 is ADC capable (ADC1_CH1)
 #ifndef A0
