@@ -7,6 +7,10 @@ Syntax: iot_wsl_setup [--mirror] [--firewall] [--print]
 Configure WSL2 for IoTempower: enable mirrored networking and add the
 inbound TCP 8266 firewall rule for OTA uploads.
 
+Warning: mirrored networking failed on some Windows 11 laptops and left WSL
+without network access. Back up %USERPROFILE%\.wslconfig first. USB flashing
+from Windows (deploy windows + deploy_serial.bat) does not need this.
+
 Options:
   --mirror        Update %USERPROFILE%\.wslconfig (networkingMode=mirrored).
   --firewall      Add the Windows and WSL firewall rules (needs elevation).

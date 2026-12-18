@@ -76,13 +76,53 @@ start configuring your first IoT node,
 see `First IoT Node <first-node.rst>`_.
 
 
-USB Flashing in WSL2 with usbipd-win
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+USB Flashing on Windows (WSL2)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-WSL2 does not see USB devices directly. Install ``usbipd-win`` on Windows and
-attach the board to WSL. Since usbipd-win 4.0 you do not install any ``usbip``
-client tools inside WSL; the Windows-side commands are enough. Current WSL2
-kernels already include the common USB serial drivers (CP210x, CH340).
+**Default for initial flashing:** compile in WSL and flash from Windows. In the
+node directory in WSL run:
+
+.. code-block:: bash
+
+   iot x deploy windows
+
+Then open ``%USERPROFILE%\Documents\iotempower-flash\<node>`` in Windows and run
+``deploy_serial.bat`` (add ``--upload-port COM3`` if the port is not detected):
+
+.. code-block:: bat
+
+   deploy_serial.bat --upload-port COM3
+
+This uses PlatformIO on Windows and is the tested default for initial flashing.
+The exported folder also contains:
+
+- ``flash.bat``: esptool upload of the prebuilt images. This is experimental and
+  currently untested; it may replace ``deploy_serial.bat`` after testing (TODO).
+- ``deploy.bat``: OTA upload over the network from Windows with ``espota.py``.
+  This bypasses WSL networking and is the preferred network deploy workaround
+  on Windows (TODO: full test).
+
+The exported folder contains the node configuration, WiFi credentials, and
+``key.txt``, so keep it private. See
+`Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
+
+**Alternative (finicky): usbipd-win.**
+
+.. warning::
+
+   Attaching a USB serial device to WSL with usbipd-win is fragile in student
+   setups. The attachment is lost on replug, reboot, or WSL restart; the bus ID
+   changes between ports and reboots; ``bind`` needs an administrator
+   PowerShell; Windows USB power saving, antivirus, or USB filtering can break
+   it; and a stale device or permission error sometimes remains until you
+   detach and attach again. Prefer ``deploy windows`` + ``deploy_serial.bat``
+   above unless you need a live ``console_serial`` inside WSL.
+
+WSL2 does not see USB devices directly. If you still want to use ``usbipd-win``,
+install it on Windows and attach the board to WSL. Since usbipd-win 4.0 you do
+not install any ``usbip`` client tools inside WSL; the Windows-side commands
+are enough. Current WSL2 kernels already include the common USB serial drivers
+(CP210x, CH340).
 
 In a Windows PowerShell:
 
@@ -109,14 +149,8 @@ device node is not writable, add your user to ``dialout`` and log in again:
 ``sudo usermod -aG dialout $USER``.
 
 If the board already appears without ``usbipd`` (for example on WSL1 or with an
-external serial bridge), skip this step. On WSL2, usbipd-win is still the
-supported path.
-
-If WSL cannot access the serial port, use ``deploy windows`` to compile in WSL
-and copy the prebuilt images plus ``flash.bat``, ``deploy_serial.bat``, and
-``deploy.bat`` to a Windows folder (USB flashing with esptool or PlatformIO,
-or OTA with espota); see
-`Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
+external serial bridge), skip this step. On WSL2, usbipd-win is the fallback
+for live serial access, not the default flashing path.
 
 For a graphical device manager, install **WSL USB GUI** from
 https://gitlab.com/alelec/wsl-usb-gui/-/releases and run
@@ -137,17 +171,28 @@ node opens a **TCP connection back to the gateway** on port 8266 (the host
 port; override with ``IOTEMPOWER_OTA_PORT``). That reverse connection is what
 hangs after ``Authenticating...OK`` when a firewall or WSL networking blocks it.
 
+.. warning::
+
+   Mirrored networking is experimental on current student Windows 11 laptops.
+   In course tests it left WSL without network access at all. Back up
+   ``%UserProfile%\.wslconfig`` before enabling it and remember that removing
+   the mirrored settings and restarting WSL restores the previous networking.
+   USB serial flashing does not need mirrored networking. If mirrored mode
+   breaks networking, use NAT port forwarding below, or export with
+   ``deploy windows`` and run ``deploy.bat`` from Windows: the OTA upload then
+   runs on the Windows side and does not depend on WSL networking.
+
 WSL2's default NAT networking cannot receive this reverse connection: the node
-sees the Windows host address, not the WSL NAT address. Use mirrored networking
-(Windows 11 22H2 or later, WSL 2.0.9 or later). On WSL2, ``iot install``
-offers to apply the steps below; you can also run ``iot wsl_setup`` later
-(``iot wsl_setup --print`` previews the changes). It sets
-``networkingMode=mirrored`` and ``firewall=true`` in ``%UserProfile%\.wslconfig``
-and adds the firewall rules through an elevated PowerShell (accept the UAC
-prompt). Use ``iot install --wsl-setup`` to run it without a prompt. Both the
-installer and ``iot wsl_setup`` offer to restart WSL afterwards; you can also run
-``wsl --shutdown`` manually. Pass ``--restart`` to restart without a prompt or
-``--no-restart`` to skip the offer.
+sees the Windows host address, not the WSL NAT address. Mirrored networking
+(Windows 11 22H2 or later, WSL 2.0.9 or later) can fix that where it works.
+On WSL2, ``iot install`` offers to apply the steps below; you can also run
+``iot wsl_setup`` later (``iot wsl_setup --print`` previews the changes). It
+sets ``networkingMode=mirrored`` and ``firewall=true`` in
+``%UserProfile%\.wslconfig`` and adds the firewall rules through an elevated
+PowerShell (accept the UAC prompt). Use ``iot install --wsl-setup`` to run it
+without a prompt. Both the installer and ``iot wsl_setup`` offer to restart WSL
+afterwards; you can also run ``wsl --shutdown`` manually. Pass ``--restart``
+to restart without a prompt or ``--no-restart`` to skip the offer.
 
 Manual steps:
 
@@ -211,10 +256,11 @@ The node must be on the same local network as the Windows host. If the router
 has client isolation (AP isolation) enabled, the node cannot reach the host;
 disable it for the student network.
 
-NAT mode (default on Windows 10, or when mirrored networking is not enabled):
-Windows can port-forward TCP with ``netsh interface portproxy``. Because the
-OTA host port is now fixed at 8266, one rule is enough. Allow it in Windows
-Firewall as above, then forward it into the current WSL address:
+NAT mode (default on Windows 10, or when mirrored networking is not enabled or
+breaks networking): Windows can port-forward TCP with
+``netsh interface portproxy``. Because the OTA host port is now fixed at 8266,
+one rule is enough. Allow it in Windows Firewall as above, then forward it into
+the current WSL address:
 
 .. code-block:: powershell
 
@@ -223,8 +269,13 @@ Firewall as above, then forward it into the current WSL address:
 
 Replace ``<WSL_IP>`` with the value from ``wsl hostname -I``. The WSL address
 changes on restart, so the rule must be refreshed; mirrored networking avoids
-this and needs no forward. ``localhostForwarding`` only forwards Windows
-localhost, not LAN clients, so it does not replace this rule.
+this where it works. ``localhostForwarding`` only forwards Windows localhost,
+not LAN clients, so it does not replace this rule.
+
+A simpler workaround for network deploys from Windows without relying on WSL
+networking: export once with ``deploy windows`` and run ``deploy.bat`` in the
+exported folder. It runs ``espota.py`` on Windows, so the node connects back to
+the Windows host directly.
 
 If port 8266 is already in use on the gateway, set ``IOTEMPOWER_OTA_PORT`` to
 another TCP port and use that port in the rules above. On a host with several

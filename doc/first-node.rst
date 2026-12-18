@@ -227,14 +227,21 @@ First Deployment
 
    **On Windows (WSL2):**
 
-   Use usbipd-win on Windows to attach the board to WSL (since usbipd-win 4.0
-   no client tools are needed inside WSL). See the
+   The default for initial flashing is to compile in WSL, then flash from
+   Windows. Run ``deploy windows`` in the node directory, open
+   ``%USERPROFILE%\Documents\iotempower-flash\<node>`` in Windows, and run
+   ``deploy_serial.bat`` (add ``--upload-port COM3`` if needed). It needs
+   PlatformIO on Windows. ``flash.bat`` is experimental and currently untested;
+   see the
+   `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
+
+   Attaching the board to WSL with usbipd-win is a finicky alternative: the
+   attachment drops on replug/reboot/WSL restart and needs the Windows-side
+   commands each time. See the
    `Quickstart Guide <quickstart.rst#platform-specific-serial-flashing>`_.
-   If WSL cannot see the serial port, run ``deploy windows`` and then
-   ``flash.bat`` on Windows (see
-   `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_).
-   For OTA, the node connects back to the gateway; allow inbound TCP 8266 in
-   the Windows/WSL firewall. See the
+   For OTA, mirrored networking is experimental and failed in course tests on
+   Windows 11 laptops; use NAT port forwarding or ``deploy.bat`` from Windows
+   (exported by ``deploy windows``). See the
    `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
 
    **Network Flashing (Optional):**

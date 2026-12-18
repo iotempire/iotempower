@@ -18,17 +18,20 @@ with symlinks resolved to
 ``IOTEMPOWER_WINDOWS_FLASH_DIR``), excludes ``.pio``, exports ``firmware.bin``
 and for ESP32 the ``bootloader.bin``, ``partitions.bin``, and ``boot_app0.bin``
 images, copies ``key.txt``, and writes a README plus three scripts:
-``flash.bat`` flashes the prebuilt images over USB with esptool (from PATH or
-the copy bundled with PlatformIO); ``deploy_serial.bat`` keeps the former
-PlatformIO compile-and-upload flow; ``deploy.bat`` runs ``espota.py`` over OTA
-with the node IP resolved during export (the normal deploy lookup) and the
-OTA key from ``key.txt``. The chip name and bootloader offset are derived from
-the firmware image header.
+``deploy_serial.bat`` compiles and uploads over USB with Windows PlatformIO
+and is the default initial flashing path; ``deploy.bat`` runs ``espota.py``
+over OTA from Windows with the node IP resolved during export (the normal
+deploy lookup) and the OTA key from ``key.txt``; ``flash.bat`` flashes the
+prebuilt images over USB with esptool (from PATH or the copy bundled with
+PlatformIO) and is experimental/untested until verified. The chip name and
+bootloader offset are derived from the firmware image header.
 Consequences: Serial flashing and OTA deployment are possible without USB
-passthrough into WSL; the PlatformIO compile path stays available as a
-fallback. The exported folder contains WiFi credentials and the OTA key, so it
-is not shared. Windows serial flashing needs esptool (or PlatformIO, which
-bundles it); OTA deploy needs PlatformIO's ``espota.py`` and Python.
+passthrough into WSL. ``deploy_serial.bat`` avoids both usbipd-win and WSL
+networking for initial flashing; ``deploy.bat`` avoids WSL networking for
+network deploys from Windows. The exported folder contains WiFi credentials
+and the OTA key, so it is not shared. ``deploy_serial.bat`` needs PlatformIO on
+Windows; ``flash.bat`` needs esptool (or PlatformIO, which bundles it) and is
+not yet the default; OTA deploy needs PlatformIO's ``espota.py`` and Python.
 Related: ``doc/deployment-process.rst``, ``bin/export_build_windows``,
 ``bin/deploy_single``.
 
@@ -49,7 +52,12 @@ Consequences: One prompt and one UAC confirmation enable OTA on WSL2. Both the
 installer and ``iot wsl_setup`` offer to restart WSL (``wsl --shutdown``) since
 mirrored networking activates only after a full restart; ``--restart`` and
 ``--no-restart`` skip the prompt. The user still sets the WiFi profile to
-Private. The manual commands remain in the docs.
+Private. Warning from course testing: mirrored networking left WSL without
+network access on student Windows 11 laptops, so it is offered as
+opt-in/experimental with a warning; USB flashing uses ``deploy_serial.bat``
+from Windows and does not need it, and network deploys can use NAT port
+forwarding or Windows-side ``deploy.bat``. The manual commands remain in the
+docs.
 Related: ADR-020, ``doc/installation.rst``, ``bin/iot_wsl_setup``.
 
 ADR-020: Pin the OTA reverse-connection port

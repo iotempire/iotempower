@@ -5,9 +5,9 @@ cat << EOF
 Syntax: export_build_windows <build-dir> <node-name> <board> [dest-root] [node-ip]
 
 Copy a prepared build directory to a Windows-accessible folder with all
-symlinks resolved, and write flash.bat (esptool, prebuilt images),
-deploy_serial.bat (PlatformIO compile and upload), deploy.bat (espota OTA),
-and README.txt.
+symlinks resolved, and write deploy_serial.bat (PlatformIO compile and upload,
+the default for initial flashing), deploy.bat (espota OTA from Windows),
+flash.bat (esptool prebuilt images, experimental/untested), and README.txt.
 
 The destination is <dest-root>/<node-name>. <dest-root> defaults to
 IOTEMPOWER_WINDOWS_FLASH_DIR, or else <Windows Documents>/iotempower-flash.
@@ -402,17 +402,15 @@ OTA key, so keep this folder private.
 
 Scripts in this folder:
 
-  flash.bat [COMx]
-    Flash over USB from Windows using esptool on the already compiled
-    binaries. No compilation. Install esptool (pip install esptool) or
-    PlatformIO (which bundles esptool) under %USERPROFILE%\.platformio.
-
   deploy_serial.bat [--upload-port COMx]
-    Compile and upload over USB with PlatformIO on Windows (the former
-    flash.bat). Needs PlatformIO with the node's libraries and platform.
+    DEFAULT for initial flashing: compile and upload over USB with PlatformIO
+    on Windows (pio run -e board -t upload). Needs PlatformIO with the node's
+    libraries and platform.
 
   deploy.bat [node-ip]
-    OTA deploy with espota.py from PlatformIO, like a normal deploy.
+    OTA deploy with espota.py from PlatformIO, like a normal deploy. Runs
+    from Windows and does not depend on WSL networking (workaround for WSL
+    NAT/mirrored issues; full test still TODO).
 EOF
 if [[ -n "$node_ip" ]]; then
 cat >> "$dest/README.txt" << EOF
@@ -425,6 +423,12 @@ cat >> "$dest/README.txt" << EOF
 EOF
 fi
 cat >> "$dest/README.txt" << EOF
+
+  flash.bat [COMx]  (EXPERIMENTAL, currently untested)
+    Flash over USB from Windows using esptool on the already compiled
+    binaries. No compilation. Install esptool (pip install esptool) or
+    PlatformIO (which bundles esptool) under %USERPROFILE%\.platformio.
+    This may replace deploy_serial.bat after verification (TODO).
 
 Images written by flash.bat:
    $images
@@ -439,4 +443,4 @@ echo "Exported build for '$node_name' to: $dest"
 if [[ -n "$win_dest" ]]; then
     echo "Windows path: $win_dest"
 fi
-echo "On Windows, run flash.bat (USB esptool), deploy_serial.bat (USB PlatformIO), or deploy.bat (OTA) in that folder."
+echo "On Windows, run deploy_serial.bat for initial flashing (default); deploy.bat for OTA; flash.bat is experimental/untested."

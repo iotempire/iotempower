@@ -290,10 +290,41 @@ Platform-Specific Serial Flashing
 
 **On Windows (WSL2):**
 
-1. Install usbipd-win on Windows (see `Installation Guide <installation.rst#usb-flashing-in-wsl2-with-usbipd-win>`_).
-   Since usbipd-win 4.0 no client tools are needed inside WSL.
+The default for initial flashing is to compile in WSL and flash from Windows:
 
-2. In PowerShell, list, bind once (admin), and attach the board:
+1. In the node directory in WSL, run:
+
+   .. code-block:: bash
+
+      deploy windows
+
+2. In Windows, open
+   ``%USERPROFILE%\Documents\iotempower-flash\<node>`` and run
+   ``deploy_serial.bat`` (needs PlatformIO on Windows):
+
+   .. code-block:: bat
+
+      deploy_serial.bat --upload-port COM3
+
+   ``deploy_serial.bat`` is the default initial flashing path. ``flash.bat``
+   (esptool on prebuilt images) is experimental and currently untested; it may
+   take over after verification (TODO). ``deploy.bat`` is the network (OTA)
+   deploy script for Windows and is the workaround when WSL networking is
+   unreliable (TODO: full test). See
+   `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
+
+3. **Alternative, finicky:** attaching the board to WSL with usbipd-win (see
+   `Installation Guide <installation.rst#usb-flashing-on-windows-wsl2>`_).
+
+   .. warning::
+
+      usbipd-win is fragile in student setups: the attachment is lost on
+      replug, reboot, or WSL restart, the bus ID changes, and stale devices or
+      permission errors are common. Prefer the export route above unless you
+      need a live serial console inside WSL.
+
+   Install usbipd-win on Windows, then in PowerShell list, bind once (admin),
+   and attach the board:
 
    .. code-block:: powershell
 
@@ -301,20 +332,13 @@ Platform-Specific Serial Flashing
       usbipd bind --busid <BUSID>
       usbipd attach --wsl --busid <BUSID>
 
-3. In WSL, the device should appear as ``/dev/ttyUSB0`` (or ``/dev/ttyACM0``).
+   In WSL the device should appear as ``/dev/ttyUSB0`` (or ``/dev/ttyACM0``).
+   Then run ``deploy serial``.
 
-4. Flash the node:
-
-   .. code-block:: bash
-
-      deploy serial
-
-   If usbipd is not available, compile and export the build for Windows with
-   ``deploy windows`` and run ``flash.bat`` on Windows; see
-   `Deployment Process <deployment-process.rst#windows-serial-flashing-from-wsl>`_.
-
-5. For OTA, allow inbound TCP 8266 in the Windows/WSL firewall; see the OTA
-   section in the `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
+4. For OTA on WSL2, mirrored networking is experimental and failed in course
+   tests on Windows 11 laptops (WSL lost network access). Use NAT port
+   forwarding or run ``deploy.bat`` from Windows instead; see the OTA section
+   in the `Installation Guide <installation.rst#ota-on-wsl2-reverse-connection-and-firewall>`_.
 
 **On macOS:**
 
