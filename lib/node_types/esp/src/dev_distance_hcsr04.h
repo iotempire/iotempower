@@ -22,12 +22,12 @@ class Hcsr04 : public Device {
         unsigned int distance_buffer[IOTEMPOWER_HCSR04_BUFFER_SIZE];
         int distance_buffer_fill = 0;
         unsigned long distance_sum = 0;
-        bool triggered = false;
-        bool trigger_started = false;
-        bool measured = false;
+        volatile bool triggered = false;
+        volatile bool echo_started = false;
+        volatile bool measured = false;
         unsigned long _timeout_us;
-        unsigned long interval_start;
-        unsigned long interval_end;
+        volatile unsigned long interval_start;
+        volatile unsigned long interval_end;
         unsigned long last_triggered;
         uint8_t _echo_pin;
         uint8_t _trigger_pin;

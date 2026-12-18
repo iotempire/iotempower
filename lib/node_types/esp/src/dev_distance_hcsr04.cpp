@@ -10,8 +10,10 @@ void Hcsr04::echo_changed(void) {
     if(triggered) {
         if(digitalRead(_echo_pin)) { // this went up -> measure burst start
             interval_start = current;
-        } else { // is down, so that is the measure burst end
+            echo_started = true;
+        } else if(echo_started) { // is down, so that is the measure burst end
             interval_end = current;
+            echo_started = false;
             triggered = false; // prevent another trigger
             measured = true;
         }
@@ -31,6 +33,9 @@ void Hcsr04::start() {
     pinMode(_echo_pin, INPUT); // no pullup
     pinMode(_trigger_pin, OUTPUT);
     digitalWrite(_trigger_pin, 0);
+    triggered = false;
+    echo_started = false;
+    measured = false;
     last_triggered = micros()-(IOTEMPOWER_HCSR04_INTERVAL*1000);
     delay(1);  // let port settle
     attachInterrupt(digitalPinToInterrupt(_echo_pin),
@@ -41,40 +46,10 @@ void Hcsr04::start() {
 
 bool Hcsr04::measure() {
     unsigned long current = micros();
-    unsigned long delta = current - last_triggered;
 
-    // triggering means to pull up the trigger pin for at least 10ms
-    // this triggers an echo to be sent out
-    // when the echo is started to be sent out the echo pin is pulled
-    // up by the hcsr04 until it receives the echo back then that is pulled
-    // down.
-    if(triggered) {
-        if(delta >= _timeout_us) { // timed out -> reset
-            ulog(F("hcrs04 timeout %lu"), current);
-            digitalWrite(_trigger_pin, 0); // set pin back to 0 (should already be)
-            trigger_started = false;
-            triggered = false;
-            measured = false;
-        }
-    } else { // not triggered -> trigger new
-        // Eventually trigger new signal
-        if(!trigger_started) {
-            if(delta >= IOTEMPOWER_HCSR04_INTERVAL*1000) {
-                last_triggered = current;
-                digitalWrite(_trigger_pin,1); // start signal
-                trigger_started = true;
-            } 
-        } else { // trigger was started
-            // First we need to send a 10ms signal
-            if(delta >= 10000) { // this should be done now
-                digitalWrite(_trigger_pin, 0); // set pin back to 0
-                triggered = true;
-                trigger_started = false;
-            }
-        }
-    }
+    // Process a completed measurement first so a new trigger cannot discard it.
     if(measured) {
-        delta = interval_end - interval_start;
+        unsigned long delta = interval_end - interval_start;
         measured = false; // release lock
         unsigned int d = (unsigned int)(delta*100/582);
         if(d<=IOTEMPOWER_HCSR04_MAX_DISTANCE) {
@@ -91,20 +66,6 @@ bool Hcsr04::measure() {
                 }
                 distance_buffer[0] = d;
                 distance_sum += d;
-                // do some median/average thing over buffer (discard values that are too far off from average)
-                // unsigned long valid_sum = 0;
-                // unsigned int valid_count = 0;
-                // for(int i=IOTEMPOWER_HCSR04_BUFFER_SIZE-1; i>=0; i--) {
-                //     unsigned int d = distance_buffer[i];
-                //     if(abs(d * IOTEMPOWER_HCSR04_BUFFER_SIZE - distance_sum)
-                //         <= IOTEMPOWER_HCSR04_BUFFER_SIZE*IOTEMPOWER_HCSR04_MAX_DISTANCE / 5) { // less than 20% derivation from average
-                //         valid_sum += d;
-                //         valid_count ++; 
-                //     }
-                // }
-                // if(valid_count > IOTEMPOWER_HCSR04_BUFFER_SIZE/2) {
-                // d = (valid_sum + valid_count/2) / valid_count;
-                
                 // real median
                 unsigned int median_buffer[IOTEMPOWER_HCSR04_BUFFER_SIZE];
                 for(int i=0; i<IOTEMPOWER_HCSR04_BUFFER_SIZE; i++) {
@@ -121,6 +82,28 @@ bool Hcsr04::measure() {
                 return true;
             } // endif buffer is filled
         } // endif under max distance
+    }
+
+    // triggering means to pull up the trigger pin for at least 10us
+    // this triggers an echo to be sent out
+    // when the echo is started to be sent out the echo pin is pulled
+    // up by the hcsr04 until it receives the echo back then that is pulled
+    // down.
+    if(triggered) {
+        if(current - last_triggered >= _timeout_us) { // timed out -> reset
+            ulog(F("hcrs04 timeout %lu"), current);
+            digitalWrite(_trigger_pin, 0); // set pin back to 0 (should already be)
+            triggered = false;
+            echo_started = false;
+            measured = false;
+        }
+    } else if(current - last_triggered >= IOTEMPOWER_HCSR04_INTERVAL*1000) {
+        last_triggered = current;
+        digitalWrite(_trigger_pin, 1); // start signal
+        delayMicroseconds(10); // HC-SR04 requires at least 10us high
+        digitalWrite(_trigger_pin, 0);
+        triggered = true;
+        echo_started = false;
     }
     return false; // no new value available
 }

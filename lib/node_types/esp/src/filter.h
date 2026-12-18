@@ -174,19 +174,20 @@ class Filter_Average : public Callback {
         double sum=0;
         size_t values_count = 0;
         size_t _buflen;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Average(size_t buflen) : Callback(), _target(get_device().value()) {
+        Filter_Average(size_t buflen) : Callback() {
             _buflen = buflen;
         }
-        Filter_Average(Ustring& target, size_t buflen) : Callback(), _target(target) {
+        Filter_Average(Ustring& target, size_t buflen) : Callback(), _target(&target) {
             _buflen = buflen;
         }
         bool call(Device &dev) {
-            sum += _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            sum += target.as_float();
             values_count ++;
             if(values_count >= _buflen) {
-                _target.from(sum/values_count);
+                target.from(sum/values_count);
                 values_count = 0;
                 sum = 0;
                 return true;
@@ -218,16 +219,16 @@ class Filter_Sliding_Average : public Callback {
         size_t buffer_filled = 0;
         size_t buffer_position = 0;
         double *samples;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Sliding_Average(size_t buflen) : Callback(), _target(get_device().value()) {
+        Filter_Sliding_Average(size_t buflen) : Callback() {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
                 ulog(F("Not enough memory for sliding average filter buffer."));
             }
         }
-        Filter_Sliding_Average(Ustring& target, size_t buflen) : Callback(), _target(target) {
+        Filter_Sliding_Average(Ustring& target, size_t buflen) : Callback(), _target(&target) {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
@@ -235,16 +236,17 @@ class Filter_Sliding_Average : public Callback {
             }
         }
         bool call(Device &dev) {
+            Ustring& target = _target ? *_target : dev.value();
             bool retval = false;
             if(samples) {
-                double v = _target.as_float();
+                double v = target.as_float();
                 sum += v; // add to overall sum
                 buffer_filled ++;
                 if(buffer_filled >= _buflen) { // only active when buffer filled
                     buffer_filled = _buflen; // keep at that size
                     // forget old value (that is on that new position) before overwriting
                     sum -= samples[buffer_position];
-                    _target.from(sum/buffer_filled);
+                    target.from(sum/buffer_filled);
                     retval = true; // only return results when buffer filled
                 }
                 samples[buffer_position] = v; // store (overwrite when full) new value
@@ -277,16 +279,16 @@ class Filter_Sliding_Min_Max_Avg : public Callback {
         size_t buffer_filled = 0;
         size_t buffer_position = 0;
         double *samples;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Sliding_Min_Max_Avg(size_t buflen) : Callback(), _target(get_device().value()) {
+        Filter_Sliding_Min_Max_Avg(size_t buflen) : Callback() {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
                 ulog(F("Not enough memory for sliding average filter buffer."));
             }
         }
-        Filter_Sliding_Min_Max_Avg(Ustring& target, size_t buflen) : Callback(), _target(target) {
+        Filter_Sliding_Min_Max_Avg(Ustring& target, size_t buflen) : Callback(), _target(&target) {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
@@ -294,9 +296,10 @@ class Filter_Sliding_Min_Max_Avg : public Callback {
             }
         }
         bool call(Device &dev) {
+            Ustring& target = _target ? *_target : dev.value();
             bool retval = false;
             if(samples) {
-                double v = _target.as_float();
+                double v = target.as_float();
                 sum += v; // add to overall sum
                 buffer_filled ++;
                 if(buffer_filled >= _buflen) { // only active when buffer filled
@@ -313,7 +316,7 @@ class Filter_Sliding_Min_Max_Avg : public Callback {
                         if(s < _min) _min=s;
                         if(s > _max) _max=s;
                     }
-                    _target.from((_min + _max) / 2);
+                    target.from((_min + _max) / 2);
                     retval = true; // only return results when buffer filled
                 }
             } // else not enough space, discard
@@ -344,16 +347,16 @@ class Filter_Sliding_Max : public Callback {
         size_t buffer_filled = 0;
         size_t buffer_position = 0;
         double *samples;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Sliding_Max(size_t buflen) : Callback(), _target(get_device().value()) {
+        Filter_Sliding_Max(size_t buflen) : Callback() {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
                 ulog(F("Not enough memory for sliding average filter buffer."));
             }
         }
-        Filter_Sliding_Max(Ustring& target, size_t buflen) : Callback(), _target(target) {
+        Filter_Sliding_Max(Ustring& target, size_t buflen) : Callback(), _target(&target) {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
@@ -361,9 +364,10 @@ class Filter_Sliding_Max : public Callback {
             }
         }
         bool call(Device &dev) {
+            Ustring& target = _target ? *_target : dev.value();
             bool retval = false;
             if(samples) {
-                double v = _target.as_float();
+                double v = target.as_float();
                 sum += v; // add to overall sum
                 buffer_filled ++;
                 if(buffer_filled >= _buflen) { // only active when buffer filled
@@ -379,7 +383,7 @@ class Filter_Sliding_Max : public Callback {
                         double s = samples[i];
                         if(s > _max) _max=s;
                     }
-                    _target.from(_max);
+                    target.from(_max);
                     retval = true; // only return results when buffer filled
                 }
             } // else not enough space, discard
@@ -409,16 +413,16 @@ class Filter_Sliding_Min : public Callback {
         size_t buffer_filled = 0;
         size_t buffer_position = 0;
         double *samples;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Sliding_Min(size_t buflen) : Callback(), _target(get_device().value()) {
+        Filter_Sliding_Min(size_t buflen) : Callback() {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
                 ulog(F("Not enough memory for sliding average filter buffer."));
             }
         }
-        Filter_Sliding_Min(Ustring& target, size_t buflen) : Callback(), _target(target) {
+        Filter_Sliding_Min(Ustring& target, size_t buflen) : Callback(), _target(&target) {
             _buflen = buflen;
             samples = new double[_buflen];
             if(!samples) {
@@ -426,9 +430,10 @@ class Filter_Sliding_Min : public Callback {
             }
         }
         bool call(Device &dev) {
+            Ustring& target = _target ? *_target : dev.value();
             bool retval = false;
             if(samples) {
-                double v = _target.as_float();
+                double v = target.as_float();
                 sum += v; // add to overall sum
                 buffer_filled ++;
                 if(buffer_filled >= _buflen) { // only active when buffer filled
@@ -444,7 +449,7 @@ class Filter_Sliding_Min : public Callback {
                         double s = samples[i];
                         if(s < _min) _min=s;
                     }
-                    _target.from(_min);
+                    target.from(_min);
                     retval = true; // only return results when buffer filled
                 }
             } // else not enough space, discard
@@ -474,16 +479,17 @@ class Filter_Time_Average : public Callback {
         uint32_t last_measured = millis();
         uint32_t _delta;
         double last_val = NAN;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Time_Average(uint32_t delta) : Callback(), _target(get_device().value()) {
+        Filter_Time_Average(uint32_t delta) : Callback() {
             _delta=delta;
         }
-        Filter_Time_Average(Ustring& target, uint32_t delta) : Callback(), _target(target) {
+        Filter_Time_Average(Ustring& target, uint32_t delta) : Callback(), _target(&target) {
             _delta=delta;
         }
         bool call(Device &dev) {
-            sum += _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            sum += target.as_float();
             values_count ++;
             if(millis()-last_measured >= _delta) {
                 last_measured = millis();
@@ -496,7 +502,7 @@ class Filter_Time_Average : public Callback {
                     result = sum/values_count;
                 }
                 last_val = result;
-                _target.from(result);
+                target.from(result);
                 values_count = 0;
                 sum = 0;
                 return true;
@@ -527,9 +533,9 @@ class Filter_Moving_Median : public Callback {
         size_t samples_filled = 0;
         size_t samples_position = 0;
         double *sorted;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Moving_Median(size_t buflen) : Callback(), _target(get_device().value()) {
+        Filter_Moving_Median(size_t buflen) : Callback() {
             _buflen = buflen;
             samples = new double[_buflen];
             sorted = new double[_buflen];
@@ -538,7 +544,7 @@ class Filter_Moving_Median : public Callback {
                 ulog(F("Not enough memory for moving median filter buffers."));
             }
         }
-        Filter_Moving_Median(Ustring& target, size_t buflen) : Callback(), _target(target) {
+        Filter_Moving_Median(Ustring& target, size_t buflen) : Callback(), _target(&target) {
             _buflen = buflen;
             samples = new double[_buflen];
             sorted = new double[_buflen];
@@ -549,7 +555,8 @@ class Filter_Moving_Median : public Callback {
         }
         bool call(Device &dev) {
             if(!samples) return false; // no buffers, discard sample
-            double v = _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            double v = target.as_float();
             if(samples_filled < _buflen) {
                 // Fill phase: keep sorted[0..samples_filled] in order.
                 int pos = samples_filled;
@@ -562,7 +569,7 @@ class Filter_Moving_Median : public Callback {
                 samples_filled++;
                 samples_position = (samples_position + 1) % _buflen;
                 if(samples_filled < _buflen) return false; // wait for a full window
-                _target.from(sorted[_buflen/2]); // first complete median
+                target.from(sorted[_buflen/2]); // first complete median
                 return true;
             }
             // Full phase: replace the oldest sample and re-insert it.
@@ -577,7 +584,7 @@ class Filter_Moving_Median : public Callback {
                 pos--;
             }
             sorted[pos] = v;
-            _target.from(sorted[_buflen/2]);
+            target.from(sorted[_buflen/2]);
             samples_position = (samples_position + 1) % _buflen;
             return true;
         }
@@ -628,23 +635,24 @@ class Filter_Minchange : public Callback {
     private:
         TYPE old_val = 0;
         TYPE _min_change;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Minchange(uint32_t min_change) : Callback(), _target(get_device().value()) {
+        Filter_Minchange(uint32_t min_change) : Callback() {
             _min_change=min_change;
         }
-        Filter_Minchange(Ustring& target, uint32_t min_change) : Callback(), _target(target) {
+        Filter_Minchange(Ustring& target, uint32_t min_change) : Callback(), _target(&target) {
             _min_change=min_change;
         }
         bool call(Device &dev) {
+            Ustring& target = _target ? *_target : dev.value();
             TYPE v;
             if(std::is_same<TYPE, double>::value) {
-                v = _target.as_float();
+                v = target.as_float();
             } else {
-                v = _target.as_int();
+                v = target.as_int();
             }
             if(abs(old_val - v) >= _min_change) {
-                _target.from(v);
+                target.from(v);
                 old_val = v;
                 return true;
             }
@@ -673,17 +681,18 @@ class Filter_JMC_Median : public Callback {
     private:
         double median = 0.0;
         double average = 0.0;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_JMC_Median() : Callback(), _target(get_device().value()) {
+        Filter_JMC_Median() : Callback() {
         }
-        Filter_JMC_Median(Ustring& target) : Callback(), _target(target) {
+        Filter_JMC_Median(Ustring& target) : Callback(), _target(&target) {
         }
         bool call(Device &dev) {
-            double sample = _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            double sample = target.as_float();
             average += (sample - average) * 0.1;
             median += copysign(average * 0.01, sample - median);
-            _target.from(average);
+            target.from(average);
             return true;
         }
 };
@@ -733,18 +742,19 @@ class Filter_Restrict : public Callback {
     private:
         double _from = 0.0;
         double _to = 0.0;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Restrict(double from, double to) : Callback(), _target(get_device().value()) {
+        Filter_Restrict(double from, double to) : Callback() {
             _from = from;
             _to = to;
         }
-        Filter_Restrict(Ustring& target, double from, double to) : Callback(), _target(target) {
+        Filter_Restrict(Ustring& target, double from, double to) : Callback(), _target(&target) {
             _from = from;
             _to = to;
         }
         bool call(Device &dev) {
-            double sample = _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            double sample = target.as_float();
             if(sample < _from || sample > _to) return false;
             return true;
         }
@@ -940,26 +950,27 @@ class Filter_Binarize : public Callback {
         double _cutoff;
         const char* _high;
         const char* _low;
-        Ustring& _target;
+        Ustring* _target = nullptr;
     public:
-        Filter_Binarize(double cutoff, const char* high, const char* low) : Callback(), _target(get_device().value()) {
+        Filter_Binarize(double cutoff, const char* high, const char* low) : Callback() {
             _cutoff = cutoff;
             _high = high;
             _low = low;
         }
-        Filter_Binarize(Ustring& target, double cutoff, const char* high, const char* low) : Callback(), _target(target) {
+        Filter_Binarize(Ustring& target, double cutoff, const char* high, const char* low) : Callback(), _target(&target) {
             _cutoff = cutoff;
             _high = high;
             _low = low;
         }
         bool call(Device &dev) {
-            if(_target.equals(_low)) return false;
-            if(_target.equals(_high)) return false;
-            double sample = _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            if(target.equals(_low)) return false;
+            if(target.equals(_high)) return false;
+            double sample = target.as_float();
             if(sample >= _cutoff) {
-                _target.from(_high);
+                target.from(_high);
             } else {
-                _target.from(_low);
+                target.from(_low);
             }
             return true;
         }
@@ -991,7 +1002,7 @@ class Filter_Interval_Map : public Callback {
         double *borders;
         const char* *values;
         int count = 0;
-        Ustring& _target;
+        Ustring* _target = nullptr;
         
         bool _allocate(int c) {
             borders =  new double[c];
@@ -1009,13 +1020,13 @@ class Filter_Interval_Map : public Callback {
         }
     public:
         // Original constructors for device values
-        Filter_Interval_Map(const char* v0) : Callback(), _target(get_device().value()) {
+        Filter_Interval_Map(const char* v0) : Callback() {
             if(_allocate(1)) {
                 _add(v0, INFINITY);            
             }
         }
         Filter_Interval_Map(const char* v0, double b0, 
-                            const char* v1) : Callback(), _target(get_device().value()) {
+                            const char* v1) : Callback() {
             if(_allocate(2)) {
                 _add(v0, b0);            
                 _add(v1, INFINITY);            
@@ -1023,7 +1034,7 @@ class Filter_Interval_Map : public Callback {
         }
         Filter_Interval_Map(const char* v0, double b0, 
                             const char* v1, double b1,
-                            const char* v2) : Callback(), _target(get_device().value()) {
+                            const char* v2) : Callback() {
             if(_allocate(3)) {
                 _add(v0, b0);            
                 _add(v1, b1);            
@@ -1033,7 +1044,7 @@ class Filter_Interval_Map : public Callback {
         Filter_Interval_Map(const char* v0, double b0, 
                             const char* v1, double b1,
                             const char* v2, double b2,
-                            const char* v3) : Callback(), _target(get_device().value()) {
+                            const char* v3) : Callback() {
             if(_allocate(4)) {
                 _add(v0, b0);
                 _add(v1, b1);
@@ -1045,7 +1056,7 @@ class Filter_Interval_Map : public Callback {
                             const char* v1, double b1,
                             const char* v2, double b2,
                             const char* v3, double b3,
-                            const char* v4) : Callback(), _target(get_device().value()) {
+                            const char* v4) : Callback() {
             if(_allocate(5)) {
                 _add(v0, b0);
                 _add(v1, b1);
@@ -1056,13 +1067,13 @@ class Filter_Interval_Map : public Callback {
         }
         
         // New constructors for marker values
-        Filter_Interval_Map(Ustring& target, const char* v0) : Callback(), _target(target) {
+        Filter_Interval_Map(Ustring& target, const char* v0) : Callback(), _target(&target) {
             if(_allocate(1)) {
                 _add(v0, INFINITY);            
             }
         }
         Filter_Interval_Map(Ustring& target, const char* v0, double b0, 
-                            const char* v1) : Callback(), _target(target) {
+                            const char* v1) : Callback(), _target(&target) {
             if(_allocate(2)) {
                 _add(v0, b0);            
                 _add(v1, INFINITY);            
@@ -1070,7 +1081,7 @@ class Filter_Interval_Map : public Callback {
         }
         Filter_Interval_Map(Ustring& target, const char* v0, double b0, 
                             const char* v1, double b1,
-                            const char* v2) : Callback(), _target(target) {
+                            const char* v2) : Callback(), _target(&target) {
             if(_allocate(3)) {
                 _add(v0, b0);            
                 _add(v1, b1);            
@@ -1080,7 +1091,7 @@ class Filter_Interval_Map : public Callback {
         Filter_Interval_Map(Ustring& target, const char* v0, double b0, 
                             const char* v1, double b1,
                             const char* v2, double b2,
-                            const char* v3) : Callback(), _target(target) {
+                            const char* v3) : Callback(), _target(&target) {
             if(_allocate(4)) {
                 _add(v0, b0);
                 _add(v1, b1);
@@ -1092,7 +1103,7 @@ class Filter_Interval_Map : public Callback {
                             const char* v1, double b1,
                             const char* v2, double b2,
                             const char* v3, double b3,
-                            const char* v4) : Callback(), _target(target) {
+                            const char* v4) : Callback(), _target(&target) {
             if(_allocate(5)) {
                 _add(v0, b0);
                 _add(v1, b1);
@@ -1104,11 +1115,12 @@ class Filter_Interval_Map : public Callback {
         // TODO allow more values
 
         bool call(Device &dev) {
-            double v = _target.as_float();
+            Ustring& target = _target ? *_target : dev.value();
+            double v = target.as_float();
             for(int i=0; i<=count; i++) { // make infinity as values included
                 if(v<borders[i]) {
                     if(values[i]) {
-                        _target.from(values[i]);
+                        target.from(values[i]);
                         return true;
                     } else return false; // when NULL discard value
                 }
@@ -1124,20 +1136,19 @@ class Filter_Interval_Map : public Callback {
 #include <dev_input_base.h>
 class Filter_Precise_RMS : public Callback {
     private:
-        Rms *rms; // reference to TrueRMS object
+        Rms *rms = nullptr; // reference to TrueRMS object
     public:
         Filter_Precise_RMS() : Callback() {
-            size_t buflen = ((Input_Base&)get_device()).get_buffer_size();
-            rms = new Rms();
-            // TODO: check NULL
-
-//            rms->begin(VoltRange, buflen, ADC_12BIT, BLR_ON, CNT_SCAN);
-            float VoltRange = 3.00; // TODO: might have to be adjustable
-            rms->begin(VoltRange, buflen, ADC_12BIT, BLR_ON, SGL_SCAN); // 12 bit on esp32
         }
         bool call(Device &dev) {
             Input_Base& d = (Input_Base &)dev;
             int buffer_size = d.get_buffer_size();
+            if(rms == nullptr) {
+                rms = new Rms();
+                if(!rms) return false;
+                float VoltRange = 3.00; // TODO: might have to be adjustable
+                rms->begin(VoltRange, buffer_size, ADC_12BIT, BLR_ON, SGL_SCAN); // 12 bit on esp32
+            }
             int buffer_fill = d.get_buffer_fill();
             int* buffer = d.get_buffer();
             if(buffer_fill == buffer_size) {
