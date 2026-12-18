@@ -34,7 +34,10 @@ def _run_export(
     src: Path, dest_root: Path, tmp_path: Path, extra_env: dict | None = None
 ) -> subprocess.CompletedProcess:
     empty_core = tmp_path / "pio-core"
-    empty_core.mkdir(exist_ok=True)
+    intelhex = empty_core / "packages" / "tool-esptoolpy" / "_contrib" / "intelhex"
+    intelhex.mkdir(parents=True, exist_ok=True)
+    (intelhex / "__init__.py").write_text("# intelhex\n")
+    (intelhex / "compat.py").write_text("# compat\n")
     env = os.environ.copy()
     env["IOTEMPOWER_WINDOWS_FLASH_DIR"] = str(dest_root)
     env["PLATFORMIO_CORE_DIR"] = str(empty_core)
@@ -70,6 +73,7 @@ def test_export_resolves_symlinks_and_writes_scripts(tmp_path: Path) -> None:
     assert (dest / "bootloader.bin").read_bytes() == b"bootloader"
     assert (dest / "partitions.bin").read_bytes() == b"partitions"
     assert (dest / "key.txt").read_bytes() == (b"k" * 64 + b"\r\n")
+    assert (dest / ".esptool-deps" / "intelhex" / "__init__.py").is_file()
 
     bat_bytes = (dest / "flash.bat").read_bytes()
     assert b"\r\n" in bat_bytes
@@ -80,6 +84,8 @@ def test_export_resolves_symlinks_and_writes_scripts(tmp_path: Path) -> None:
     assert "0x0 bootloader.bin" in bat
     assert "0x8000 partitions.bin" in bat
     assert "0x10000 firmware.bin" in bat
+    assert ".esptool-deps" in bat
+    assert "intelhex~=2.3.0" in bat
     assert "pio run" not in bat
 
     serial = (dest / "deploy_serial.bat").read_text()

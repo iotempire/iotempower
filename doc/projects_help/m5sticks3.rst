@@ -51,9 +51,9 @@ Pins
    * - ``BACKLIGHT``
      - 38
      - controlled by the display; do not use as a plain output
-   * - ``SDA`` / ``SCL``
+   * - ``SDA`` / ``SCL``, ``GROVE2`` / ``GROVE1``, ``GROVEY`` / ``GROVEW``
      - 9 / 10
-     - Grove port, default external I2C bus
+     - Grove port, default external I2C bus; ``GROVEY``/``GROVE2`` is yellow/SDA, ``GROVEW``/``GROVE1`` is white/SCL
    * - ``SDA_INTERNAL`` / ``SCL_INTERNAL``
      - 47 / 48
      - internal bus: IMU, power chip, audio codec
@@ -63,6 +63,9 @@ Pins
    * - ``HAT_G1`` ... ``HAT_G8``
      - 1 ... 8
      - Hat2 header; ``A0`` maps to ``HAT_G1``
+   * - ``G1`` / ``G2``
+     - 1 / 2
+     - plain aliases for ``HAT_G1`` / ``HAT_G2``
 
 There is no GPIO-controlled onboard LED, so ``ONBOARDLED`` and the adoption
 blink are not available.

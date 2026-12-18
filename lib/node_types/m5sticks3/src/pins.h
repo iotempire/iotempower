@@ -22,10 +22,14 @@
 #define SDA_INTERNAL 47
 #define SCL_INTERNAL 48
 
-// Grove port (PORT.CUSTOM, HY2.0-4P): yellow = G9, white = G10
+// Grove port (PORT.CUSTOM, HY2.0-4P): yellow = G9 (SDA), white = G10 (SCL)
 // used as default i2c bus for external sensors
 #define SDA 9
 #define SCL 10
+#define GROVE1 SCL  // white / SCL
+#define GROVE2 SDA  // yellow / SDA
+#define GROVEW GROVE1  // white wire or pin
+#define GROVEY GROVE2  // yellow wire or pin
 
 #define IR_TX 46  // IR transmitter led
 #define IR_RX 42  // IR receiver (docs: use RMT, not gpio polling)
@@ -36,6 +40,9 @@
 // functions like G8())
 #define HAT_G1 1
 #define HAT_G2 2
+// Plain aliases for the Hat2 pins that do not clash with M5GFX color names
+#define G1 HAT_G1
+#define G2 HAT_G2
 #define HAT_G3 3
 #define HAT_G4 4
 #define HAT_G5 5

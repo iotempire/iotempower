@@ -672,7 +672,8 @@ fi
 if [[ -z "$wsl_setup" ]]; then
   if is_wsl2; then
     if [[ -t 0 && "${IOTEMPOWER_NO_PROMPT:-}" != "1" ]]; then
-      echo_message_read_answer "Configure WSL2 for OTA (mirrored networking and TCP 8266 firewall rule)?" "y"
+      echo_format "Warning: WSL mirrored networking failed on some Windows 11 laptops (WSL lost network access). USB flashing does not need it; network deploys can use NAT or deploy.bat from Windows."
+      echo_message_read_answer "Try WSL2 mirrored networking and TCP 8266 firewall for OTA anyway?" "n"
       if [[ "$?" == 1 ]]; then
         wsl_setup=1
       else

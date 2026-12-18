@@ -133,7 +133,7 @@ void iotempower_ensure_mqtt_buffer_size(size_t required_size);
 class Callback {
     private:
         IOTEMPOWER_DEVICE_CALLBACK _callback = NULL;
-        Device* _dev;
+        Device* _dev = nullptr;
     public:
         Callback(IOTEMPOWER_DEVICE_CALLBACK callback = NULL) {
             _callback = callback;

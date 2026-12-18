@@ -71,6 +71,137 @@ M5 boards.
       definitions are in `lib/node_types/<board>/src/pins.h`; the docs should
       show the Grove, HAT, IR, and button pins.
 
+## P2: Windows deploy follow-ups
+
+First evaluate how much work is left for a native Windows IoTempower
+(no WSL), ignoring optional midnight commander (`mc`) support and deferring
+the other items below. A rewrite of most bash scripts to Python is a
+candidate step to consider before committing to either a native Windows
+port or a Windows test rig.
+
+### Inspection report 1: Bash orchestration to Python and uv
+
+Scope: move essentially all orchestration to Python; keep the firmware C++
+and PlatformIO build untouched. Assume one experienced developer with an
+AI-assisted stack: DeepSeek V4.1 Flash for bulk edits and analysis, local
+Qwen 4 35B for cheap/offline loops, Claude Code for larger cross-file
+changes, and Brave/Tavily search access. Estimates are focused integration
+days, not raw typing days; each feature should land in a few days or less.
+Existing Linux/macOS/Termux behavior is preserved, and small OS-specific
+shell calls are allowed behind Python adapters if cheaper than a rewrite.
+
+Inventory (2026-12-18): ~111 entries in `bin/`; about 150 shell scripts and
+~7.2k shell lines (about 6.8k in `bin/`, about 0.9k in platform installers
+plus `run` and `lib/shell_starter`). Already Python: about 3.2k lines across
+the Textual menu, `ap_configurator`, dongle tools, `command_checker.py`, and
+`docserver.py`, plus a pytest suite. Many scripts are thin wrappers around
+`tmux` (45 references), `systemctl`, `caddy` (14 files), node/npm (52 files),
+and per-OS package managers (35 files).
+
+| Work item | Estimate |
+|---|---|
+| Package/CLI skeleton, config and env model, `iot`/`run`/`shebang_run` replacement | 1-2 dev days |
+| Core build/deploy/compile/serial/OTA/adopt/WiFi-export paths (~12 scripts) | 2-3 dev days |
+| Services wrappers: MQTT, Caddy, menu, Node-RED, tmux/process control (~20 scripts) | 1-2 dev days |
+| Installer, per-OS package adapters, virtualenv -> `uv` migration and lockfiles | 1-2 dev days |
+| WiFi/AP/OpenWrt/access-point wrappers | 1-1.5 dev days |
+| Tests, CI, mocks, docs, dual-run transition and cleanup | 1-2 dev days |
+| **Total** | **7-12 dev days (1.5-2.5 weeks)** |
+
+MVP for `uv` plus Python on a Linux host (config, compile/deploy, serial/OTA,
+Windows export, installer/core requirements) is about 2-4 focused dev days.
+
+Main risks: shell-sourced environment variables and `PATH` are used by every
+script, so the Python config model must be defined first; `uv` must replace
+`python -m venv`/`pip` in `iot_install`, `iot_upgrade`, and the shell starter;
+many wrappers depend on Linux services or tmux and need explicit capability
+checks instead of pretending to be portable; tests and docs must move with
+the CLI. Do not rewrite OS package managers beyond `subprocess` calls.
+
+### Inspection report 2: Native Windows 11 after the Python conversion
+
+Assumption: report 1 is done, `uv` installs Python dependencies, native
+PlatformIO runs (already known to work well on Windows), and the same
+AI-assisted stack is available. Git Bash may be present but should not be
+required for the core path. Access point and Linux gateway services are out
+of scope for the first native version.
+
+| Work item | Estimate |
+|---|---|
+| `uv`-managed Python, entry points and small `.cmd`/PowerShell shims; no shell sourcing | 0.5-1 dev day |
+| Replace symlink-based build tree in `prepare_build_dir` with copy/junction handling; Windows paths and CRLF | 1-2 dev days |
+| COM-port discovery, PlatformIO serial upload, `console_serial`, esptool/dongle paths | 1-2 dev days |
+| `deploy`/OTA port using `espota.py` and MQTT IP lookup (already proven by `deploy.bat`) | 0.5-1 dev day |
+| Process/service management without `tmux`/`systemd`: MQTT, Caddy, browser menu, Node-RED | 2-3 dev days |
+| Windows installer/bootstrap (uv, PlatformIO, optional Node-RED, PATH, shortcuts) | 1-2 dev days |
+| Menus/TUI, editor detection, shell escape and terminal behavior | 0.5-1 dev day |
+| Tests with mocks plus GitHub Actions `windows-latest` and one real Windows 11 laptop | 1-2 dev days |
+| **Core MVP total** (compile, serial, OTA, config, export, menu basics, uv install) | **4-7 dev days (about 1-1.5 weeks)** |
+| **Full non-AP total** (with MQTT/web/menu/Node-RED services) | **8-13 dev days (about 2-3 weeks)** |
+
+Biggest risks: the build-tree symlinks (needs a tested copy or junction
+strategy and care with PlatformIO cache), Windows path quoting and process
+spawning, COM port reset behavior, UAC elevation for firewall rules, and
+replacing `tmux`/`systemd` service lifecycles. Access point, WiFi routing,
+OpenWrt and Termux/macOS installer parity should remain Linux/macOS-only or
+be deferred.
+
+Recommendation: the Python/`uv` conversion makes a native Windows 11 version
+realistic, and with the AI-assisted stack a core MVP is a short multi-day
+sprint, clearly cheaper than building and debugging a nested Windows test
+rig. Do the Python conversion first, keep POSIX-only features behind
+capability checks, validate Windows with GitHub Actions plus one real laptop,
+and keep WSL as an alternate until the native path passes the same deploy
+tests. Elapsed calendar time may still be longer for hardware, UAC, driver,
+and one-real-laptop validation waiting periods.
+
+- [ ] **Verify `flash.bat` on Windows and make it the default.**
+      `deploy windows` now exports `deploy_serial.bat` (PlatformIO compile and
+      upload) as the default for initial flashing. `flash.bat` (esptool on the
+      prebuilt images) is experimental and untested. Test it on a clean Windows
+      machine for ESP32 and ESP8266, verify the bundled intelhex fallback and
+      image offsets, then switch the docs/README defaults to `flash.bat`.
+- [ ] **Test `deploy.bat` as the Windows network deploy workaround.**
+      The exported `deploy.bat` runs `espota.py` from Windows instead of WSL.
+      Verify preconfigured/argument node IP, `key.txt`, `--port=8266` and
+      `--host_port`, the Windows firewall rule, and retry behavior. Document it
+      as the workaround when WSL NAT or mirrored networking fails.
+- [ ] **Allow running the exported Windows `.bat` files from WSL.** If
+      `deploy_serial.bat`, `deploy.bat`, or `flash.bat` is called from inside
+      WSL (for example from the node folder or exported folder), detect WSL and
+      forward the call to Windows via `cmd.exe /c` by default, or at least
+      provide a permanent opt-in/wrapper option. Verify it works from both the
+      exported folder and the node directory, with arguments (port/IP) passed
+      through and output shown in the WSL terminal.
+- [ ] **Evaluate Windows-native IoTempower instead of WSL-only testing.**
+      PlatformIO already runs well natively on Windows. Compare two paths:
+      (1) build a Windows-test rig on Linux (WinBoat or a QEMU/KVM Windows 11
+      VM with nested virtualization for WSL2) to validate the `.bat` files, or
+      (2) rewrite/adapt IoTempower to run fully on Windows with Git Bash plus a
+      local Python managed by `uv` (and native PlatformIO), removing the WSL
+      dependency. Estimate porting effort, which scripts/bin tools are
+      POSIX-only, and whether native Windows becomes the simpler long-term
+      path for the course.
+- [ ] **Revisit WSL mirrored networking failures.** Mirrored networking left
+      WSL without network access on student Windows 11 laptops in course
+      tests. Keep the warning and the NAT portproxy/`deploy.bat` fallbacks;
+      retest with newer Windows/WSL builds before offering it again.
+
+## P2: sensor follow-ups
+
+- [ ] **Verify the waterproof SR04-M2 on the 5V Atom S3 test board
+      (parked 2026-12-18).** The plain HC-SR04 works with the updated
+      driver; the SR04-M2 still gets no echo on Atom S3 (G5=TRIG/RX,
+      G6=ECHO/TX through the 1k/2k divider, 5V supply). Diagnostics now log
+      `echo=... started=...` on timeout and support `.with_trigger_pulse_us()`,
+      `.with_trigger_active_low()`, `.with_timeout_us()`, and
+      `.with_interval_ms()`. Next: test a second module or separate clean 5V
+      supply with common GND, check the module RX idle level (active-low
+      clone?), ECHO pull-up (4.7k-10k to VCC), ECHO high level at the GPIO,
+      module mode/pot (not UART or low-power mode), and a hard target at
+      ~1m. Files: `lib/node_types/esp/src/dev_distance_hcsr04.*`,
+      `doc/node_help/hcsr04.rst`.
+
 ## P2: M5Stack Core follow-ups
 
 - [ ] **Support the M5Stack Fire microphone.** The analog mic on GPIO 34
@@ -117,6 +248,58 @@ M5 boards.
       `setup_iotempower_config` duplicate now delegates to `setup_iotempowerconf`.
 
 ## Testing
+
+### LLM-friendly hardware testbed
+
+Goal: let an agent run compile, flash, deploy, capture logs, and assert
+behavior without a human touching wires or pressing buttons for the normal
+path. Native Linux host; no WSL, usbipd, or desktop sleep in the loop.
+
+- **Host:** dedicated always-on mini PC (Debian/Ubuntu) with SSH, IoTempower
+  installed normally for a `test` user in `dialout`, no sleep/suspend. Agent
+  gets narrow sudoers entries only for testbed commands (not broad sudo).
+- **USB and serial:** powered USB hub with per-port power switching
+  (`uhubctl`-compatible model, or a USB HID relay board switching 5V per
+  board). Prefer boards with USB-UART bridges that have unique serial numbers
+  (CP2102/FTDI); avoid no-serial CH340 clones. Map stable udev symlinks such
+  as `/dev/iot-wemos` and `/dev/iot-esp32` by `ID_SERIAL`/`ID_PATH` so
+  `/dev/ttyUSB0` renumbering never matters.
+- **Boards:** start with a Wemos D1 Mini (ESP8266) plus button/LED shield and
+  a plain ESP32 DevKit with USB-UART (both have reliable DTR/RTS auto-reset).
+  Keep one ESP32-C3 or C6 and an M5StickS3 for compile/OTA/manual checks.
+  M5StickS3 needs a physical power/button dance; either keep it manual or
+  wire a relay/optocoupler to its power and buttons before expecting full
+  unattended runs.
+- **Network:** isolated lab SSID/VLAN on a dedicated travel/router (static
+  DHCP leases, no client isolation, 2.4GHz) with the MQTT broker on the test
+  host. Test OTA reverse connections on the native Linux host, not WSL.
+  Firewall either off on the isolated lab segment or explicit allow for TCP
+  8266; place the broker at a fixed `IOTEMPOWER_MQTT_HOST`.
+- **Test devices and fixtures:** GPIO loopback jumpers (output pin wired back
+  to input), known LED/button pins, an I2C sensor/display at fixed addresses,
+  and known resistor dividers for analog inputs. For ultrasonic sensors use a
+  fixed rail with hard targets at 25 cm, 50 cm, 1 m, and 2 m, proper 5V supply
+  and ECHO dividers for both a plain HC-SR04 and the SR04-M2. Add an 8-channel
+  cheap fx2lafw logic analyzer on the hub and `sigrok-cli` so the agent can
+  capture and assert TRIG/ECHO, PWM, and I2C timing from the host.
+- **Testbed wrapper:** maintain `testbed.yaml` (board IDs, serial symlinks,
+  power port, board type, MAC/IP, MQTT topics) and small commands:
+  `testbed reset|power-cycle`, `testbed flash-serial`, `testbed deploy-ota`,
+  `testbed capture-serial --seconds`, `testbed mqtt-wait`, `testbed health`.
+  Commands must be non-interactive (`IOTEMPOWER_NO_PROMPT=1`), save timestamped
+  logs, time out, and retry with a power cycle on failure.
+- **Automation coverage:** compile matrix in CI, then hardware serial flash,
+  OTA deploy, MQTT publish/subscribe, button/LED loopback, analog/I2C and
+  ultrasonic readings, sleep/wake where controllable, and recovery after a
+  forced power cycle. Windows `.bat` export tests stay on a Windows runner or
+  one manual laptop until a Windows test rig exists.
+- **First milestone:** one Wemos D1 Mini and one ESP32 DevKit with stable
+  serial symlinks, per-port power control, shared MQTT broker, and wrapper
+  scripts for flash/capture/deploy. Add the M5StickS3 and sensors after the
+  unattended baseline works.
+- **Rough budget:** mini PC (~120-200 EUR), switchable USB hub or relay
+  (~40-80 EUR), boards/sensors (~100-150 EUR), logic analyzer (~15-40 EUR),
+  router (~30-60 EUR), target rail/fixtures (~20-50 EUR): about 350-550 EUR.
 
 - [x] **Run the M5StickS3 hardware check** in `doc/testing.rst` on the
       connected board: display, IMU, buttons, speaker tones, battery, MQTT,

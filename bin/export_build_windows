@@ -5,9 +5,9 @@ cat << EOF
 Syntax: export_build_windows <build-dir> <node-name> <board> [dest-root] [node-ip]
 
 Copy a prepared build directory to a Windows-accessible folder with all
-symlinks resolved, and write flash.bat (esptool, prebuilt images),
-deploy_serial.bat (PlatformIO compile and upload), deploy.bat (espota OTA),
-and README.txt.
+symlinks resolved, and write deploy_serial.bat (PlatformIO compile and upload,
+the default for initial flashing), deploy.bat (espota OTA from Windows),
+flash.bat (esptool prebuilt images, experimental/untested), and README.txt.
 
 The destination is <dest-root>/<node-name>. <dest-root> defaults to
 IOTEMPOWER_WINDOWS_FLASH_DIR, or else <Windows Documents>/iotempower-flash.
@@ -138,6 +138,35 @@ find_boot_app0() {
     echo "$cand"
 }
 
+# New PlatformIO tool-esptoolpy packages import intelhex unconditionally, but
+# the Windows package sometimes misses it. Bundle the pure-Python package so
+# flash.bat works without installing anything.
+find_intelhex() {
+    local core="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}"
+    local cand
+    for cand in \
+        "$core/packages/tool-esptoolpy/_contrib/intelhex" \
+        "$core/packages-pioarduino/tool-esptoolpy/_contrib/intelhex"; do
+        if [[ -f "$cand/__init__.py" ]]; then
+            echo "$cand"
+            return 0
+        fi
+    done
+    cand=$(find "$core" -maxdepth 6 -type d \
+        -path '*/tool-esptoolpy*/_contrib/intelhex' 2>/dev/null | head -n 1)
+    [[ -n "$cand" ]] || return 1
+    echo "$cand"
+}
+
+if intelhex_src=$(find_intelhex); then
+    mkdir -p "$dest/.esptool-deps/intelhex"
+    for f in __init__.py compat.py getsizeof.py __version__.py __main__.py; do
+        if [[ -f "$intelhex_src/$f" ]]; then
+            cp "$intelhex_src/$f" "$dest/.esptool-deps/intelhex/"
+        fi
+    done
+fi
+
 chip_name_from_id() {
     case "$1" in
         0) echo esp32 ;;
@@ -209,6 +238,22 @@ write_flash_bat() {
         printf 'set "PY=%%USERPROFILE%%\\.platformio\\penv\\Scripts\\python.exe"\r\n'
         printf 'set "TOOL=%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy\\esptool.py"\r\n'
         printf ':run\r\n'
+        printf 'if not exist ".esptool-deps" goto deps_ok\r\n'
+        printf 'if defined PYTHONPATH set "PYTHONPATH=%%CD%%\\.esptool-deps;%%PYTHONPATH%%"\r\n'
+        printf 'if not defined PYTHONPATH set "PYTHONPATH=%%CD%%\\.esptool-deps"\r\n'
+        printf ':deps_ok\r\n'
+        printf 'if not defined PY goto check_firmware\r\n'
+        printf '"%%PY%%" "%%TOOL%%" version >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 goto check_firmware\r\n'
+        printf 'echo esptool Python dependencies are missing; trying to install intelhex.\r\n'
+        printf '"%%PY%%" -m pip install --disable-pip-version-check --no-compile -t "%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy\\_contrib" "intelhex~=2.3.0"\r\n'
+        printf '"%%PY%%" "%%TOOL%%" version >nul 2>nul\r\n'
+        printf 'if not errorlevel 1 goto check_firmware\r\n'
+        printf 'echo esptool still cannot start.\r\n'
+        printf 'echo Delete "%%USERPROFILE%%\\.platformio\\packages\\tool-esptoolpy" or run: "%%PY%%" -m pip install intelhex\r\n'
+        printf 'pause\r\n'
+        printf 'exit /b 1\r\n'
+        printf ':check_firmware\r\n'
         printf 'if not exist "firmware.bin" (\r\n'
         printf '  echo firmware.bin is missing in this folder.\r\n'
         printf '  pause\r\n'
@@ -357,17 +402,15 @@ OTA key, so keep this folder private.
 
 Scripts in this folder:
 
-  flash.bat [COMx]
-    Flash over USB from Windows using esptool on the already compiled
-    binaries. No compilation. Install esptool (pip install esptool) or
-    PlatformIO (which bundles esptool) under %USERPROFILE%\.platformio.
-
   deploy_serial.bat [--upload-port COMx]
-    Compile and upload over USB with PlatformIO on Windows (the former
-    flash.bat). Needs PlatformIO with the node's libraries and platform.
+    DEFAULT for initial flashing: compile and upload over USB with PlatformIO
+    on Windows (pio run -e board -t upload). Needs PlatformIO with the node's
+    libraries and platform.
 
   deploy.bat [node-ip]
-    OTA deploy with espota.py from PlatformIO, like a normal deploy.
+    OTA deploy with espota.py from PlatformIO, like a normal deploy. Runs
+    from Windows and does not depend on WSL networking (workaround for WSL
+    NAT/mirrored issues; full test still TODO).
 EOF
 if [[ -n "$node_ip" ]]; then
 cat >> "$dest/README.txt" << EOF
@@ -380,6 +423,12 @@ cat >> "$dest/README.txt" << EOF
 EOF
 fi
 cat >> "$dest/README.txt" << EOF
+
+  flash.bat [COMx]  (EXPERIMENTAL, currently untested)
+    Flash over USB from Windows using esptool on the already compiled
+    binaries. No compilation. Install esptool (pip install esptool) or
+    PlatformIO (which bundles esptool) under %USERPROFILE%\.platformio.
+    This may replace deploy_serial.bat after verification (TODO).
 
 Images written by flash.bat:
    $images
@@ -394,4 +443,4 @@ echo "Exported build for '$node_name' to: $dest"
 if [[ -n "$win_dest" ]]; then
     echo "Windows path: $win_dest"
 fi
-echo "On Windows, run flash.bat (USB esptool), deploy_serial.bat (USB PlatformIO), or deploy.bat (OTA) in that folder."
+echo "On Windows, run deploy_serial.bat for initial flashing (default); deploy.bat for OTA; flash.bat is experimental/untested."

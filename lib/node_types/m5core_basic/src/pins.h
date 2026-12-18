@@ -18,15 +18,22 @@
 #define SPEAKER 25  // DAC speaker, use M5.Speaker (M5Unified)
 #define SD_CS 4     // micro SD card (shares the SPI bus with the display)
 
-// Port A (red, i2c), also the internal i2c bus (IP5306, IMU on Fire)
+// Port A (red, Grove, i2c), also the internal i2c bus (IP5306, IMU on Fire)
 #define SDA 21
 #define SCL 22
+#define GROVE1 SCL  // white / SCL (Port A)
+#define GROVE2 SDA  // yellow / SDA (Port A)
+#define GROVEW GROVE1  // white wire or pin
+#define GROVEY GROVE2  // yellow wire or pin
 // Port B (black): GPIO 26 (also DAC2) and 36 (input only, ADC)
 #define PORT_B_OUT 26
 #define PORT_B_IN 36
 // Port C (blue, uart): only usable without PSRAM -> not on the Fire
 #define PORT_C_RX 16
 #define PORT_C_TX 17
+// M5-Bus (bottom 2x15 header) also exposes G1 and G2
+#define G1 1  // UART0 TX - shares the USB serial console
+#define G2 2
 
 #ifndef A0
     #define A0 PORT_B_IN

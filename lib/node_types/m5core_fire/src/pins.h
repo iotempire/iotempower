@@ -32,13 +32,20 @@
 // work on the Fire. Tested 2026-12-15.
 #define MIC 34
 
-// Port A (red, i2c), also the internal i2c bus (IP5306, IMU)
+// Port A (red, Grove, i2c), also the internal i2c bus (IP5306, IMU)
 #define SDA 21
 #define SCL 22
+#define GROVE1 SCL  // white / SCL (Port A)
+#define GROVE2 SDA  // yellow / SDA (Port A)
+#define GROVEW GROVE1  // white wire or pin
+#define GROVEY GROVE2  // yellow wire or pin
 // Port B (black): GPIO 26 (also DAC2) and 36 (input only, ADC)
 #define PORT_B_OUT 26
 #define PORT_B_IN 36
 // Port C (blue, uart) is NOT usable: GPIO 16/17 are connected to the PSRAM
+// M5-Bus (bottom 2x15 header) also exposes G1 and G2
+#define G1 1  // UART0 TX - shares the USB serial console
+#define G2 2
 
 #ifndef A0
     #define A0 PORT_B_IN

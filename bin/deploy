@@ -39,9 +39,10 @@ its five second power-up phase).
 
 If windows is specified, the node is compiled and the build folder is copied
 with symlinks resolved to a Windows-accessible folder (default
-%USERPROFILE%\Documents\iotempower-flash\<node>) together with flash.bat
-(esptool, prebuilt images), deploy_serial.bat (PlatformIO compile and upload),
-and deploy.bat (espota OTA, preconfigured with the node IP when found).
+%USERPROFILE%\Documents\iotempower-flash\<node>) together with
+deploy_serial.bat (PlatformIO compile and upload, the default for initial
+flashing), deploy.bat (espota OTA from Windows, preconfigured with the node IP
+when found), and flash.bat (esptool prebuilt images, experimental/untested).
 
 If deploy is called from a node's parent folder, it deploys all nodes in
 subdirectories of this parent folder.
