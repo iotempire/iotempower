@@ -1,0 +1,5 @@
+IOTEMPOWER_AP_NAME="your-2.4GHz-network"
+IOTEMPOWER_AP_PASSWORD="your-password"
+
+# Optional if the MQTT broker runs on the Wi-Fi gateway.
+# IOTEMPOWER_MQTT_HOST="192.0.2.10"
