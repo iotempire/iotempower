@@ -2,16 +2,11 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
+#include "../common/artnet.h"
 
 namespace artnet {
-constexpr uint16_t port = 6454;
-constexpr size_t slots = 512;
-constexpr size_t headerSize = 18;
-using Frame = uint8_t[slots + 1];
-using Packet = uint8_t[headerSize + slots];
+using Frame = uint8_t[maxSlots + 1];
+using Packet = uint8_t[headerSize + maxSlots];
 
 inline bool encode(const Frame &frame, uint16_t universe, Packet &packet) {
     if (frame[0] != 0 || universe > 0x7fff) return false;
@@ -20,7 +15,7 @@ inline bool encode(const Frame &frame, uint16_t universe, Packet &packet) {
         0x00, 0x50, 0, 14, 0, 0,
         static_cast<uint8_t>(universe), static_cast<uint8_t>(universe >> 8), 2, 0};
     std::memcpy(packet, header, sizeof(header));
-    std::memcpy(packet + headerSize, frame + 1, slots);
+    std::memcpy(packet + headerSize, frame + 1, maxSlots);
     return true;
 }
 }

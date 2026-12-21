@@ -5,10 +5,11 @@
 
 #include <WiFiUdp.h>
 #include <esp_dmx.h>
-#include <atomic>
 
 // IoTempower stages this source as bridge/build/src/setup.h.
 #include "../../artdmx.h"
+#include "../../../common/battery_display.h"
+#include "../../../common/runtime.h"
 #if __has_include("../../target.h")
 #include "../../target.h"
 #else
@@ -23,24 +24,6 @@ static_assert(ARTNET_UNIVERSE >= 0 && ARTNET_UNIVERSE <= 0x7fff, "Invalid Art-Ne
 
 bool displayReady = false;
 IPAddress destination;
-std::atomic<int> batteryLevel{-1};
-
-void drawBattery() {
-    static int shown = -2;
-    const int level = batteryLevel.load();
-    if (!displayReady || level == shown) return;
-    shown = level;
-
-    auto &display = M5.Display;
-    const auto style = display.getTextStyle();
-    char text[5];
-    if (level < 0) snprintf(text, sizeof(text), "--%%");
-    else snprintf(text, sizeof(text), "%d%%", level);
-    display.fillRect(display.width() - 56, 0, 56, 28, TFT_BLACK);
-    display.setTextDatum(top_right);
-    display.drawString(text, display.width() - 8, 8);
-    display.setTextStyle(style);
-}
 
 void showStatus(const char *text) {
     static const char *shown = "";
@@ -62,7 +45,7 @@ void forwardFrames(void *) {
     uint32_t lastSent = 0;
     bool forwarded = false;
     for (;;) {
-        drawBattery();
+        if (displayReady) dmx_node::drawBattery();
         const bool connected = WiFi.isConnected();
         if (connected != wasConnected && displayReady) {
             auto &display = M5.Display;
@@ -115,7 +98,7 @@ void iotempower_start() {
         display.print("DMX bridge");
         display.setCursor(8, 32);
         display.printf("Art-Net U%d", ARTNET_UNIVERSE);
-        drawBattery();
+        dmx_node::drawBattery();
     }
 
     if (!destination.fromString(ARTNET_TARGET_IP) || destination[0] == 0 ||
@@ -125,15 +108,7 @@ void iotempower_start() {
         return;
     }
 
-    static Callback updateBattery([](Device &device) {
-        const auto &battery = device.value(1);
-        if (!battery.empty()) {
-            const long level = battery.as_int();
-            if (level >= 0 && level <= 100) batteryLevel.store(static_cast<int>(level));
-        }
-        return true;
-    });
-    IN(sleep_mgr).with_on_change_callback(updateBattery);
+    dmx_node::watchBattery(IN(sleep_mgr));
 
     dmx_config_t config = DMX_CONFIG_DEFAULT;
     if (!dmx_driver_install(dmxPort, &config, nullptr, 0)) {
@@ -143,9 +118,8 @@ void iotempower_start() {
     if (!dmx_set_pin(dmxPort, DMX_PIN_NO_CHANGE, rxPin, DMX_PIN_NO_CHANGE)) {
         showStatus("DMX RX pin failed");
     } else {
-        if (!WiFi.setSleep(false)) Serial.println("Could not disable Wi-Fi power saving.");
-        if (xTaskCreatePinnedToCore(forwardFrames, "dmx-bridge", 8192, nullptr, 1, nullptr,
-                                   ARDUINO_RUNNING_CORE) == pdPASS) return;
+        dmx_node::disableWifiSleep();
+        if (dmx_node::startWorker(forwardFrames, "dmx-bridge")) return;
         showStatus("Bridge task failed");
     }
     if (!dmx_driver_delete(dmxPort)) Serial.println("Could not release the DMX driver.");
