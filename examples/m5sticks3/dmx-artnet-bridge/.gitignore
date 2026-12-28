@@ -1,0 +1,9 @@
+/system.conf
+/bridge/target.h
+/sender/targets.h
+/sender/second_receiver.h
+/*/key.txt
+/*/build/
+/measurements/
+/failed_compile_nodes.txt
+/.pio/
